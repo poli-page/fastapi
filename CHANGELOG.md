@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-01
+
+### Changed
+- Requires the `poli-page` SDK 0.17 (`poli-page>=0.17,<0.18`) and passes the Poli Page API contract v0.17.0. The package skips 0.16. The API now answers `API_KEY_EXPIRED` (401, not retried: create a new key in the dashboard and update `POLI_PAGE_API_KEY`) and `PROJECT_OUT_OF_SCOPE` (403, not retried: use a key that includes the project); `INVALID_API_KEY` also covers a revoked key, a deleted environment and a disabled or deleted service account. The SDK classifies these errors; the package maps no error codes itself, so it needs no code change.
+
 ## [0.15.0] - 2026-11-17
 
 ### Changed
@@ -76,6 +81,7 @@ First release on PyPI. It requires the `poli-page` SDK 0.13 (`poli-page>=0.13,<0
 - Pydantic v2 + pydantic-settings v2
 - `poli-page>=0.13,<0.14`
 
-[Unreleased]: https://github.com/poli-page/fastapi/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/poli-page/fastapi/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/poli-page/fastapi/compare/v0.15.0...v0.17.0
 [0.15.0]: https://github.com/poli-page/fastapi/compare/v0.13.0...v0.15.0
 [0.13.0]: https://github.com/poli-page/fastapi/releases/tag/v0.13.0

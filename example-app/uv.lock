@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.11"
 
 [[package]]
@@ -211,14 +211,14 @@ wheels = [
 
 [[package]]
 name = "poli-page"
-version = "0.15.0"
+version = "0.17.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/84/b3/cc1d7371bfaa34a4331b3fca527e2e7f331212b2c6869f27ab51aeeb69b7/poli_page-0.15.0.tar.gz", hash = "sha256:2e41424fbcaea31fe23c8c3b1aaf18848984083f4257aafe0af627cb29625e55", size = 122798, upload-time = "2026-11-17T11:21:19.116Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c3/14/04e8ccdef3c347568dceddb19f7331e64d173169c421a5b91b514944310f/poli_page-0.17.0.tar.gz", hash = "sha256:07cd705e083cd23d2e4b49194c6eac77b91f0c9a66845a78aad66412d6335632", size = 123328, upload-time = "2026-12-01T18:48:12.623Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e1/6c/4ad5bafe66d4d7aab72a2332d7a45f9e923eb5caaf47d2e1551da2b290a5/poli_page-0.15.0-py3-none-any.whl", hash = "sha256:810b1162488c4f95db054dd0b644cb5807284090df8763be6b02c0129ba2a966", size = 42594, upload-time = "2026-11-17T11:21:17.938Z" },
+    { url = "https://files.pythonhosted.org/packages/f2/a0/3b80da3fe6dc491de59712241704c189055d078ed4f4adaffaa79b27e8f2/poli_page-0.17.0-py3-none-any.whl", hash = "sha256:c093279d0deb941be748f2d7fe1532ed3684c6f202725c83ab7f6bf38f942c53", size = 42829, upload-time = "2026-12-01T18:48:11.404Z" },
 ]
 
 [[package]]
@@ -239,7 +239,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.100,<1.0" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.25" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
-    { name = "poli-page", specifier = ">=0.15,<0.16" },
+    { name = "poli-page", specifier = ">=0.17,<0.18" },
     { name = "pydantic", specifier = ">=2.0,<3" },
     { name = "pydantic-settings", specifier = ">=2.0,<3" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
@@ -272,7 +272,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "poli-page", specifier = ">=0.15,<0.16" },
+    { name = "poli-page", specifier = ">=0.17,<0.18" },
     { name = "poli-page-fastapi", editable = "../" },
     { name = "python-dotenv", specifier = ">=1.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.27" },
