@@ -39,6 +39,13 @@ no render sends a version.
 | `/documents/{id}`             | DELETE | `client.documents.delete`            |
 | `/errors/not-found`           | GET    | Renders template `does-not-exist` and lets the error through: the default error handler answers `404` with the `to_payload()` body, `{code: "TEMPLATE_NOT_FOUND", message, status, requestId}` |
 
+The four render routes (`/render/pdf`, `/render/stream`, `/render/file`, `POST /documents`)
+take the optional query parameters `project`, `template` and `name` (defaults
+`getting-started`, `welcome` and `SDK Demo`): the SDK input is
+`{project, template, data: {name}}`. `/documents/{id}/thumbnails` takes `width` (64 to 1200,
+default 320) and `format` (`png`, `jpeg` or `webp`, default `png`); a value out of range
+answers `400` with a JSON body.
+
 The app calls `setup_poli_page(app)`: the client is built at startup and closed at
 shutdown, and an uncaught `PoliPageError` answers its `to_payload()` JSON.
 
