@@ -212,6 +212,8 @@ def test_thumbnails_pass_width_and_format_to_the_sdk(
         pytest.param("?width=63", id="width-below-range"),
         pytest.param("?width=1201", id="width-above-range"),
         pytest.param("?width=wide", id="width-not-a-number"),
+        pytest.param("?width=" + "9" * 5000, id="width-too-long"),
+        pytest.param("?width=\u0663\u0662\u0660", id="width-non-ascii-digits"),
         pytest.param("?format=gif", id="format-unknown"),
     ],
 )

@@ -765,7 +765,10 @@ def document_thumbnails(
     format: str = "png",
 ) -> dict[str, list[dict[str, Any]]]:
     low, high = THUMBNAIL_WIDTH_RANGE
-    if not width.isdecimal() or not low <= int(width) <= high:
+    if (
+        not (width.isascii() and width.isdecimal() and len(width) <= len(str(high)))
+        or not low <= int(width) <= high
+    ):
         raise HTTPException(400, f"width must be an integer from {low} to {high}.")
     if format not in THUMBNAIL_FORMATS:
         raise HTTPException(400, f"format must be one of {', '.join(THUMBNAIL_FORMATS)}.")
