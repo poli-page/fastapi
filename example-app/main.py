@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal, cast
 
 from dotenv import load_dotenv
 
@@ -22,7 +22,7 @@ if _ENV_FILE.exists():
 
 from fastapi import Depends, FastAPI, HTTPException  # noqa: E402
 from fastapi.responses import HTMLResponse, JSONResponse, Response  # noqa: E402
-from poli_page import PoliPage, fs  # noqa: E402
+from poli_page import PoliPage, RenderInput, ThumbnailOptions, fs  # noqa: E402
 
 from poli_page_fastapi import (  # noqa: E402
     DocumentRedirectResponse,
@@ -38,9 +38,23 @@ logging.basicConfig(level=logging.INFO)
 
 DEMO_PROJECT = "getting-started"
 DEMO_TEMPLATE = "welcome"
-DEMO_DATA: dict[str, Any] = {"name": "FastAPI demo"}
+DEMO_NAME = "SDK Demo"
+OUTPUT_DIR = Path(__file__).resolve().parent / "output"
+
+THUMBNAIL_WIDTH_RANGE = (64, 1200)
+THUMBNAIL_FORMATS = ("png", "jpeg", "webp")
 
 Client = Annotated[PoliPage, Depends(get_poli_page_client)]
+
+
+def demo_input(
+    project: str = DEMO_PROJECT, template: str = DEMO_TEMPLATE, name: str = DEMO_NAME
+) -> RenderInput:
+    """The SDK input of the render routes: `?project`, `?template` and `?name`, each optional."""
+    return {"project": project, "template": template, "data": {"name": name}}
+
+
+DemoInput = Annotated[RenderInput, Depends(demo_input)]
 
 DASHBOARD_HTML = """<!doctype html>
 <html lang="en">
@@ -699,59 +713,33 @@ def dashboard() -> str:
 
 # ----- 1. render.pdf
 @app.get("/render/pdf", response_class=PdfResponse, tags=["render"])
-def render_pdf(client: Client) -> PdfResponse:
-    pdf = client.render.pdf(
-        {
-            "project": DEMO_PROJECT,
-            "template": DEMO_TEMPLATE,
-            "data": DEMO_DATA,
-        }
-    )
+def render_pdf(client: Client, payload: DemoInput) -> PdfResponse:
+    pdf = client.render.pdf(payload)
     return PdfResponse(pdf, filename="welcome.pdf", inline=True)
 
 
 # ----- 2. render.pdf_stream
 @app.get("/render/stream", response_class=PdfStreamResponse, tags=["render"])
-def render_stream(client: Client) -> PdfStreamResponse:
+def render_stream(client: Client, payload: DemoInput) -> PdfStreamResponse:
     # The SDK stream goes to PdfStreamResponse as is: the render and the download start
     # in the route, so an SDK error reaches the error handler instead of a started 200 PDF.
-    stream = client.render.pdf_stream(
-        {
-            "project": DEMO_PROJECT,
-            "template": DEMO_TEMPLATE,
-            "data": DEMO_DATA,
-        }
-    )
+    stream = client.render.pdf_stream(payload)
     return PdfStreamResponse(stream, filename="welcome-stream.pdf", inline=True)
 
 
 # ----- 3. render_to_file
 @app.post("/render/file", tags=["render"])
-def render_to_file(client: Client) -> dict[str, str]:
-    output = Path(__file__).resolve().parent / "output" / "welcome.pdf"
+def render_to_file(client: Client, payload: DemoInput) -> dict[str, str]:
+    output = OUTPUT_DIR / "welcome.pdf"
     output.parent.mkdir(exist_ok=True)
-    fs.render_to_file(
-        client,
-        {
-            "project": DEMO_PROJECT,
-            "template": DEMO_TEMPLATE,
-            "data": DEMO_DATA,
-        },
-        path=str(output),
-    )
+    fs.render_to_file(client, payload, path=str(output))
     return {"path": str(output), "size_bytes": str(output.stat().st_size)}
 
 
 # ----- 4. render.document
 @app.post("/documents", tags=["documents"])
-def document_create(client: Client) -> dict[str, Any]:
-    descriptor = client.render.document(
-        {
-            "project": DEMO_PROJECT,
-            "template": DEMO_TEMPLATE,
-            "data": DEMO_DATA,
-        }
-    )
+def document_create(client: Client, payload: DemoInput) -> dict[str, Any]:
+    descriptor = client.render.document(payload)
     return {
         "document_id": descriptor.document_id,
         "presigned_pdf_url": descriptor.presigned_pdf_url,
@@ -770,8 +758,25 @@ def document_get(document_id: str, client: Client) -> DocumentRedirectResponse:
 
 # ----- 6. documents.thumbnails
 @app.get("/documents/{document_id}/thumbnails", tags=["documents"])
-def document_thumbnails(document_id: str, client: Client) -> dict[str, list[dict[str, Any]]]:
-    thumbnails = client.documents.thumbnails(document_id, {"width": 320, "format": "png"})
+def document_thumbnails(
+    document_id: str,
+    client: Client,
+    width: str = "320",
+    format: str = "png",
+) -> dict[str, list[dict[str, Any]]]:
+    low, high = THUMBNAIL_WIDTH_RANGE
+    if (
+        not (width.isascii() and width.isdecimal() and len(width) <= len(str(high)))
+        or not low <= int(width) <= high
+    ):
+        raise HTTPException(400, f"width must be an integer from {low} to {high}.")
+    if format not in THUMBNAIL_FORMATS:
+        raise HTTPException(400, f"format must be one of {', '.join(THUMBNAIL_FORMATS)}.")
+    options: ThumbnailOptions = {
+        "width": int(width),
+        "format": cast(Literal["png", "jpeg", "webp"], format),
+    }
+    thumbnails = client.documents.thumbnails(document_id, options)
     return {
         "thumbnails": [
             {
