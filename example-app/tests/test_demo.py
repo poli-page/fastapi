@@ -1,5 +1,6 @@
-"""The demo routes take `project`, `template` and `name` (and the thumbnails `width` and
-`format`) from the query, and hand them to the SDK.
+"""The demo: the routes take `project`, `template` and `name` (and the thumbnails `width` and
+`format`) from the query, and hand them to the SDK; the page is the vendored `poli-demo/` kit
+and `demo-manifest.json` describes the routes to it.
 
 The SDK is replaced by a recording fake (FastAPI's dependency override), so each test reads
 the input the route built. The error handler is the app's own.
@@ -7,6 +8,10 @@ the input the route built. The error handler is the app's own.
 
 from __future__ import annotations
 
+import hashlib
+import inspect
+import json
+import tomllib
 from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
@@ -14,11 +19,15 @@ from typing import Any
 
 import main
 import pytest
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from poli_page import PoliPageError, fs
 
 from poli_page_fastapi import get_poli_page_client
 
+STATIC = Path(main.__file__).resolve().parent / "static"
+MANIFEST = json.loads((STATIC / "demo-manifest.json").read_text())
+STAMP = json.loads((STATIC / "poli-demo" / "STAMP.json").read_text())
 PDF = b"%PDF-1.4\n%%EOF\n"
 DEFAULT_INPUT = {"project": "getting-started", "template": "welcome", "data": {"name": "SDK Demo"}}
 
@@ -226,3 +235,84 @@ def test_thumbnails_answer_400_json_for_an_invalid_parameter(
     assert response.headers["content-type"] == "application/json"
     assert response.json()["detail"].startswith(query.removeprefix("?").split("=")[0])
     assert fake.calls == []
+
+
+def _normalized(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _handler(method: str, path: str) -> Any:
+    [route] = [
+        route
+        for route in main.app.routes
+        if isinstance(route, APIRoute) and route.path == path and method in route.methods
+    ]
+    return route.endpoint
+
+
+def test_the_home_page_is_the_demo_kit_page(http: TestClient) -> None:
+    response = http.get("/")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert response.content == (STATIC / "poli-demo" / "index.html").read_bytes()
+
+
+@pytest.mark.parametrize("name", ["demo.js", "demo.css", "fonts/ibm-plex-sans-latin.woff2"])
+def test_the_kit_files_are_served_under_poli_demo(http: TestClient, name: str) -> None:
+    response = http.get(f"/poli-demo/{name}")
+
+    assert response.status_code == 200
+    assert response.content == (STATIC / "poli-demo" / name).read_bytes()
+
+
+def test_the_manifest_is_served(http: TestClient) -> None:
+    response = http.get("/demo-manifest.json")
+
+    assert response.status_code == 200
+    assert response.json() == MANIFEST
+
+
+def test_the_manifest_lists_every_demo_route() -> None:
+    declared = {
+        (call["method"], call["route"].replace("{id}", "{document_id}"))
+        for call in MANIFEST["calls"]
+    }
+    served = {
+        (method, route.path)
+        for route in main.app.routes
+        if isinstance(route, APIRoute) and route.include_in_schema
+        for method in route.methods
+    }
+
+    assert declared == served
+
+
+@pytest.mark.parametrize("call", MANIFEST["calls"], ids=lambda call: call["id"])
+def test_the_manifest_code_is_the_handler_source(call: dict[str, Any]) -> None:
+    route = call["route"].replace("{id}", "{document_id}")
+    source = inspect.getsource(_handler(call["method"], route))
+
+    assert _normalized(call["code"]) in _normalized(source)
+
+
+def test_the_manifest_version_is_the_pinned_package_version() -> None:
+    lock = tomllib.loads((Path(main.__file__).resolve().parent / "uv.lock").read_text())
+    [pinned] = [package for package in lock["package"] if package["name"] == MANIFEST["package"]]
+
+    assert MANIFEST["version"] == pinned["version"]
+
+
+@pytest.mark.parametrize("name", sorted(STAMP["files"]))
+def test_the_kit_files_match_their_stamp(name: str) -> None:
+    digest = hashlib.sha256((STATIC / "poli-demo" / name).read_bytes()).hexdigest()
+
+    assert digest == STAMP["files"][name]
+
+
+def test_the_stored_document_answers_the_id_the_kit_reads(
+    fake: FakeClient, http: TestClient
+) -> None:
+    response = http.post("/documents")
+
+    assert response.json()["id"] == "doc_abc123"

@@ -2,7 +2,7 @@
 
 Self-contained FastAPI app that exercises every method of the Poli Page SDK
 via the `poli-page-fastapi` package. The home page (`GET /`) is an
-interactive dashboard with one button per SDK feature.
+demo explorer: pick a call, edit its fields, run it, see its code and result.
 
 ## Run
 
@@ -28,7 +28,8 @@ no render sends a version.
 
 | Path                          | Method | SDK feature                          |
 | ----------------------------- | ------ | ------------------------------------ |
-| `/`                           | GET    | Interactive dashboard                |
+| `/`                           | GET    | Demo explorer (`poli-demo/`)         |
+| `/demo-manifest.json`         | GET    | The explorer's manifest: its calls and their code (`static/demo-manifest.json`) |
 | `/render/pdf`                 | GET    | `client.render.pdf`                  |
 | `/render/stream`              | GET    | `client.render.pdf_stream`           |
 | `/render/file`                | POST   | `poli_page.fs.render_to_file`        |
