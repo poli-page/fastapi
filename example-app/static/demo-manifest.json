@@ -1,0 +1,123 @@
+{
+  "framework": "FastAPI",
+  "package": "poli-page",
+  "version": "0.17.0",
+  "docs": "https://poli-page.github.io/fastapi/",
+  "calls": [
+    {
+      "id": "render-pdf",
+      "group": "Render",
+      "label": "PDF",
+      "call": "render.pdf",
+      "method": "GET",
+      "route": "/render/pdf",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "pdf = client.render.pdf(payload)\nreturn PdfResponse(pdf, filename=\"welcome.pdf\", inline=True)"
+    },
+    {
+      "id": "render-stream",
+      "group": "Render",
+      "label": "Stream",
+      "call": "render.pdf_stream",
+      "method": "GET",
+      "route": "/render/stream",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "stream = client.render.pdf_stream(payload)\nreturn PdfStreamResponse(stream, filename=\"welcome-stream.pdf\", inline=True)"
+    },
+    {
+      "id": "render-file",
+      "group": "Render",
+      "label": "File",
+      "call": "render_to_file",
+      "method": "POST",
+      "route": "/render/file",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "output = OUTPUT_DIR / \"welcome.pdf\"\noutput.parent.mkdir(exist_ok=True)\nfs.render_to_file(client, payload, path=str(output))"
+    },
+    {
+      "id": "document-store",
+      "group": "Documents",
+      "label": "Store",
+      "call": "render.document",
+      "method": "POST",
+      "route": "/documents",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "descriptor = client.render.document(payload)\nreturn {\n    \"id\": descriptor.document_id,\n    \"document_id\": descriptor.document_id,\n    \"presigned_pdf_url\": descriptor.presigned_pdf_url,\n    \"expires_at\": descriptor.expires_at,\n    \"page_count\": descriptor.page_count,\n    \"size_bytes\": descriptor.size_bytes,\n}",
+      "storesDocument": true
+    },
+    {
+      "id": "document-get",
+      "group": "Documents",
+      "label": "Get",
+      "call": "documents.get",
+      "method": "GET",
+      "route": "/documents/{id}",
+      "fields": [],
+      "code": "descriptor = client.documents.get(document_id)\nreturn DocumentRedirectResponse(descriptor.presigned_pdf_url)",
+      "needsDocument": true
+    },
+    {
+      "id": "document-preview",
+      "group": "Documents",
+      "label": "Preview",
+      "call": "documents.preview",
+      "method": "GET",
+      "route": "/documents/{id}/preview",
+      "fields": [],
+      "code": "preview = client.documents.preview(document_id)\nreturn PreviewResponse(preview.html)",
+      "needsDocument": true
+    },
+    {
+      "id": "document-thumbnails",
+      "group": "Documents",
+      "label": "Thumbnails",
+      "call": "documents.thumbnails",
+      "method": "GET",
+      "route": "/documents/{id}/thumbnails",
+      "fields": [
+        "width",
+        "format"
+      ],
+      "code": "options: ThumbnailOptions = {\n    \"width\": int(width),\n    \"format\": cast(Literal[\"png\", \"jpeg\", \"webp\"], format),\n}\nthumbnails = client.documents.thumbnails(document_id, options)\nreturn {\n    \"thumbnails\": [\n        {\n            \"page\": t.page,\n            \"width\": t.width,\n            \"height\": t.height,\n            \"content_type\": t.content_type,\n            \"data\": t.data,\n        }\n        for t in thumbnails\n    ],\n}",
+      "needsDocument": true
+    },
+    {
+      "id": "document-delete",
+      "group": "Documents",
+      "label": "Delete",
+      "call": "documents.delete",
+      "method": "DELETE",
+      "route": "/documents/{id}",
+      "fields": [],
+      "code": "client.documents.delete(document_id)\nreturn Response(status_code=204)",
+      "needsDocument": true,
+      "deletesDocument": true
+    },
+    {
+      "id": "error-not-found",
+      "group": "Errors",
+      "label": "Not found",
+      "call": "render.pdf",
+      "method": "GET",
+      "route": "/errors/not-found",
+      "fields": [],
+      "code": "client.render.pdf(\n    {\n        \"project\": DEMO_PROJECT,\n        \"template\": \"does-not-exist\",\n        \"data\": {},\n    }\n)"
+    }
+  ]
+}

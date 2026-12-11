@@ -2,7 +2,7 @@
 
 Self-contained FastAPI app that exercises every method of the Poli Page SDK
 via the `poli-page-fastapi` package. The home page (`GET /`) is an
-interactive dashboard with one button per SDK feature.
+demo explorer: pick a call, edit its fields, run it, see its code and result.
 
 ## Run
 
@@ -28,7 +28,8 @@ no render sends a version.
 
 | Path                          | Method | SDK feature                          |
 | ----------------------------- | ------ | ------------------------------------ |
-| `/`                           | GET    | Interactive dashboard                |
+| `/`                           | GET    | Demo explorer (`poli-demo/`)         |
+| `/demo-manifest.json`         | GET    | The explorer's manifest: its calls and their code (`static/demo-manifest.json`) |
 | `/render/pdf`                 | GET    | `client.render.pdf`                  |
 | `/render/stream`              | GET    | `client.render.pdf_stream`           |
 | `/render/file`                | POST   | `poli_page.fs.render_to_file`        |
@@ -45,6 +46,12 @@ take the optional query parameters `project`, `template` and `name` (defaults
 `{project, template, data: {name}}`. `/documents/{id}/thumbnails` takes `width` (64 to 1200,
 default 320) and `format` (`png`, `jpeg` or `webp`, default `png`); a value out of range
 answers `400` with a JSON body.
+
+Known gap: `GET /documents/{id}` answers a `302` to a presigned storage URL. The explorer
+runs its calls with `fetch`, which follows that redirect in CORS mode, so the Get call fails
+in the explorer ("Failed to fetch") when the storage host sends no
+`Access-Control-Allow-Origin`. Open the route in the browser's address bar instead. This is
+not checked against a sandbox key yet.
 
 The app calls `setup_poli_page(app)`: the client is built at startup and closed at
 shutdown, and an uncaught `PoliPageError` answers its `to_payload()` JSON.
