@@ -41,7 +41,7 @@ No repository secret is needed.
 
 ## Per release
 
-1. Bump `__version__` in `src/poli_page_fastapi/_version.py` and the `version` in `example-app/static/demo-manifest.json` (the version the demo explorer shows; `example-app/tests/test_demo.py` ties it to the `poli-page` entry of `example-app/uv.lock`, so refresh it again whenever step 2 refreshes that lock).
+1. Bump `__version__` in `src/poli_page_fastapi/_version.py`. The `version` in `example-app/static/demo-manifest.json` (the SDK version the demo explorer shows) is the `poli-page` version locked in `example-app/uv.lock`, not this package's: set it again whenever step 2 refreshes that lock (`example-app/tests/test_demo.py` checks they match).
 2. In `CHANGELOG.md`, move the `[Unreleased]` entries under `## [X.Y.Z] - YYYY-MM-DD`, leave an empty `## [Unreleased]` above it, and update the compare links at the bottom.
    - For a new minor `X.Y`: require `poli-page>=X.Y,<X.(Y+1)` in `pyproject.toml` and `example-app/pyproject.toml` and refresh both lock files (`uv lock --upgrade-package poli-page`, at the root and in `example-app/`), pin the API contract's `vX.Y.0` commit in `.github/workflows/ci.yml` and `.github/workflows/release.yml`, update the compatibility table in `README.md`, and check it all with `./scripts/check-release-versions.sh X.Y.Z` (it needs Python 3.11+ and network access to list the contract's tags).
 3. Commit (`chore: release X.Y.Z`) through a pull request to `main`, and wait for CI to be green.
