@@ -47,6 +47,12 @@ take the optional query parameters `project`, `template` and `name` (defaults
 default 320) and `format` (`png`, `jpeg` or `webp`, default `png`); a value out of range
 answers `400` with a JSON body.
 
+Known gap: `GET /documents/{id}` answers a `302` to a presigned storage URL. The explorer
+runs its calls with `fetch`, which follows that redirect in CORS mode, so the Get call fails
+in the explorer ("Failed to fetch") when the storage host sends no
+`Access-Control-Allow-Origin`. Open the route in the browser's address bar instead. This is
+not checked against a sandbox key yet.
+
 The app calls `setup_poli_page(app)`: the client is built at startup and closed at
 shutdown, and an uncaught `PoliPageError` answers its `to_payload()` JSON.
 

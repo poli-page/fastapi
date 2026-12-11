@@ -245,7 +245,7 @@ def _handler(method: str, path: str) -> Any:
     [route] = [
         route
         for route in main.app.routes
-        if isinstance(route, APIRoute) and route.path == path and method in route.methods
+        if isinstance(route, APIRoute) and route.path == path and method in (route.methods or set())
     ]
     return route.endpoint
 
@@ -282,7 +282,7 @@ def test_the_manifest_lists_every_demo_route() -> None:
         (method, route.path)
         for route in main.app.routes
         if isinstance(route, APIRoute) and route.include_in_schema
-        for method in route.methods
+        for method in route.methods or ()
     }
 
     assert declared == served
