@@ -16,7 +16,7 @@ import { withTheme } from './src/preset/theme/with-theme.js';
 // sdk-docs-preset reference repo; see docs/src/preset/README.md.
 // The `@preset` alias is what every MDX file uses to import shared
 // components (e.g. `@preset/components/ApiKeyCallout.astro`) and the
-// shared CSS path (`@preset/styles/poli-page.css`).
+// shared CSS path (`@preset/theme/poli-page.css`, set by `withTheme`).
 const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
 
 // This site has no home page (`/` redirects to the Install page, see
