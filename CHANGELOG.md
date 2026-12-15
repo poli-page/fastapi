@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Requires the `poli-page` SDK 0.19 (`poli-page>=0.19,<0.20`, it was `>=0.17,<0.18`), in the package and in the example app, so the next release is a 0.19.x (the same-minor rule in `RELEASING.md`).
 - Example app: the dashboard page at `/` is replaced by the shared Poli Page demo explorer (`static/poli-demo/`), with a manifest at `/demo-manifest.json` whose code samples are the handlers' own source, checked by a test. `POST /documents` also answers `id` (the same value as `document_id`), which the explorer reads.
 - Example app: the render routes take `project`, `template` and `name` from the query, and the thumbnails route takes `width` (64 to 1200) and `format` (`png`, `jpeg`, `webp`), answering a `400` JSON error for a bad value. Without parameters the default input is `getting-started` / `welcome` with `name` `SDK Demo` (it was `FastAPI demo`).
 
