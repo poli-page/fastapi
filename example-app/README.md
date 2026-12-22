@@ -32,15 +32,19 @@ no render sends a version.
 | `/demo-manifest.json`         | GET    | The explorer's manifest: its calls and their code (`static/demo-manifest.json`) |
 | `/render/pdf`                 | GET    | `client.render.pdf`                  |
 | `/render/stream`              | GET    | `client.render.pdf_stream`           |
+| `/render/preview`             | GET    | `client.render.preview`              |
 | `/render/file`                | POST   | `poli_page.fs.render_to_file`        |
 | `/documents`                  | POST   | `client.render.document`             |
 | `/documents/{id}`             | GET    | `client.documents.get` (302)         |
 | `/documents/{id}/thumbnails`  | GET    | `client.documents.thumbnails`        |
 | `/documents/{id}/preview`     | GET    | `client.documents.preview`           |
+| `/documents/{id}/proof`       | GET    | `client.documents.proof`             |
+| `/documents/{id}/verify`      | GET    | `client.documents.get` then `client.documents.verify` (409 when the API sent no SHA-256) |
+| `/me`                         | GET    | `client.auth.whoami`                 |
 | `/documents/{id}`             | DELETE | `client.documents.delete`            |
 | `/errors/not-found`           | GET    | Renders template `does-not-exist` and lets the error through: the default error handler answers `404` with the `to_payload()` body, `{code: "TEMPLATE_NOT_FOUND", message, status, requestId}` |
 
-The four render routes (`/render/pdf`, `/render/stream`, `/render/file`, `POST /documents`)
+The five render routes (`/render/pdf`, `/render/stream`, `/render/preview`, `/render/file`, `POST /documents`)
 take the optional query parameters `project`, `template` and `name` (defaults
 `getting-started`, `welcome` and `SDK Demo`): the SDK input is
 `{project, template, data: {name}}`. `/documents/{id}/thumbnails` takes `width` (64 to 1200,

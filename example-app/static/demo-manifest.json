@@ -33,6 +33,20 @@
       "code": "stream = client.render.pdf_stream(payload)\nreturn PdfStreamResponse(stream, filename=\"welcome-stream.pdf\", inline=True)"
     },
     {
+      "id": "render-preview",
+      "group": "Render",
+      "label": "Preview",
+      "call": "render.preview",
+      "method": "GET",
+      "route": "/render/preview",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "preview = client.render.preview(payload)\nreturn PreviewResponse(preview.html)"
+    },
+    {
       "id": "render-file",
       "group": "Render",
       "label": "File",
@@ -96,6 +110,38 @@
       ],
       "code": "options: ThumbnailOptions = {\n    \"width\": int(width),\n    \"format\": cast(Literal[\"png\", \"jpeg\", \"webp\"], format),\n}\nthumbnails = client.documents.thumbnails(document_id, options)\nreturn {\n    \"thumbnails\": [\n        {\n            \"page\": t.page,\n            \"width\": t.width,\n            \"height\": t.height,\n            \"content_type\": t.content_type,\n            \"data\": t.data,\n        }\n        for t in thumbnails\n    ],\n}",
       "needsDocument": true
+    },
+    {
+      "id": "document-proof",
+      "group": "Documents",
+      "label": "Proof",
+      "call": "documents.proof",
+      "method": "GET",
+      "route": "/documents/{id}/proof",
+      "fields": [],
+      "code": "return dataclasses.asdict(client.documents.proof(document_id))",
+      "needsDocument": true
+    },
+    {
+      "id": "document-verify",
+      "group": "Documents",
+      "label": "Verify",
+      "call": "documents.verify",
+      "method": "GET",
+      "route": "/documents/{id}/verify",
+      "fields": [],
+      "code": "descriptor = client.documents.get(document_id)\nif descriptor.sha256 is None:\n    raise HTTPException(409, \"The API did not send a SHA-256 for this document.\")\nreturn dataclasses.asdict(client.documents.verify(descriptor.sha256))",
+      "needsDocument": true
+    },
+    {
+      "id": "auth-whoami",
+      "group": "Documents",
+      "label": "Who am I",
+      "call": "auth.whoami",
+      "method": "GET",
+      "route": "/me",
+      "fields": [],
+      "code": "return dataclasses.asdict(client.auth.whoami())"
     },
     {
       "id": "document-delete",

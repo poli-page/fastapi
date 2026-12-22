@@ -21,7 +21,20 @@ import main
 import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
-from poli_page import PoliPageError, fs
+from poli_page import (
+    DocumentProof,
+    DocumentProofDocument,
+    DocumentProofHashes,
+    DocumentProofResult,
+    Identity,
+    IdentityAuth,
+    IdentityKey,
+    IdentityOrg,
+    IntegrityMatch,
+    PoliPageError,
+    VerifyResult,
+    fs,
+)
 
 from poli_page_fastapi import get_poli_page_client
 
@@ -29,6 +42,64 @@ STATIC = Path(main.__file__).resolve().parent / "static"
 MANIFEST = json.loads((STATIC / "demo-manifest.json").read_text())
 STAMP = json.loads((STATIC / "poli-demo" / "STAMP.json").read_text())
 PDF = b"%PDF-1.4\n%%EOF\n"
+PREVIEW = SimpleNamespace(html="<html><body>preview</body></html>", page_count=1)
+STORED_DOCUMENT = SimpleNamespace(sha256="ab" * 32)
+PROOF = DocumentProofResult(
+    proof=DocumentProof(
+        iss="poli.page",
+        iat=1,
+        type="document-proof",
+        version=1,
+        document=DocumentProofDocument(
+            id="doc_abc123",
+            organization_id="org_1",
+            project_id=None,
+            project_slug="billing",
+            template_slug="invoice",
+            environment="sandbox",
+            format="A4",
+            page_count=1,
+            size_bytes=15,
+            state="available",
+            created_at="2026-09-29T09:45:22.000Z",
+        ),
+        hashes=DocumentProofHashes(bundle_hash=None, data_sha256="cd" * 32, pdf_sha256="ab" * 32),
+        engine_version="0.18.0",
+    ),
+    jws="a.b.c",
+)
+VERIFY = VerifyResult(
+    matches=[
+        IntegrityMatch(
+            document_id="doc_abc123",
+            project_slug="billing",
+            template_slug="invoice",
+            environment="sandbox",
+            created_at="2026-09-29T09:45:22.000Z",
+            state="available",
+        )
+    ]
+)
+IDENTITY = Identity(
+    auth=IdentityAuth(
+        environment="sandbox",
+        expires_at=None,
+        key_type="standard",
+        mode="api-key",
+        projects=None,
+        role=None,
+        service_account=None,
+    ),
+    key=IdentityKey(
+        id="key_1",
+        name="Billing service",
+        prefix="pp_sandbox_",
+        preview="pp_sandbox_3f9a...d7e8",
+        created_at="2026-09-29T10:00:00.000Z",
+        last_used_at=None,
+    ),
+    org=IdentityOrg(id="org_1", name="Acme", slug="acme", tier="pro", lifecycle_status="active"),
+)
 DEFAULT_INPUT = {"project": "getting-started", "template": "welcome", "data": {"name": "SDK Demo"}}
 
 
@@ -40,6 +111,7 @@ class FakeClient:
         self.render = SimpleNamespace(
             pdf=lambda payload: self._render("pdf", payload, PDF),
             pdf_stream=lambda payload: self._render("pdf_stream", payload, iter([PDF])),
+            preview=lambda payload: self._render("preview", payload, PREVIEW),
             document=lambda payload: self._render(
                 "document",
                 payload,
@@ -52,7 +124,17 @@ class FakeClient:
                 ),
             ),
         )
-        self.documents = SimpleNamespace(thumbnails=self._thumbnails)
+        self.documents = SimpleNamespace(
+            thumbnails=self._thumbnails,
+            get=lambda document_id: self._record("get", document_id, STORED_DOCUMENT),
+            proof=lambda document_id: self._record("proof", document_id, PROOF),
+            verify=lambda sha256: self._record("verify", sha256, VERIFY),
+        )
+        self.auth = SimpleNamespace(whoami=lambda: self._record("whoami", None, IDENTITY))
+
+    def _record(self, name: str, argument: Any, result: Any) -> Any:
+        self.calls.append((name, argument))
+        return result
 
     def _render(self, name: str, payload: dict[str, Any], result: Any) -> Any:
         self.calls.append((name, payload))
@@ -114,6 +196,7 @@ def _sent(fake: FakeClient, name: str) -> Any:
 
 RENDER_ROUTES = [
     pytest.param("GET", "/render/pdf", "pdf", id="render-pdf"),
+    pytest.param("GET", "/render/preview", "preview", id="render-preview"),
     pytest.param("GET", "/render/stream", "pdf_stream", id="render-stream"),
     pytest.param("POST", "/documents", "document", id="documents"),
 ]
@@ -235,6 +318,57 @@ def test_thumbnails_answer_400_json_for_an_invalid_parameter(
     assert response.headers["content-type"] == "application/json"
     assert response.json()["detail"].startswith(query.removeprefix("?").split("=")[0])
     assert fake.calls == []
+
+
+def test_render_preview_answers_the_html(fake: FakeClient, http: TestClient) -> None:
+    response = http.get("/render/preview")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/html; charset=utf-8"
+    assert response.text == PREVIEW.html
+
+
+def test_the_proof_route_answers_the_proof_and_its_jws(fake: FakeClient, http: TestClient) -> None:
+    response = http.get("/documents/doc_abc123/proof")
+
+    assert response.status_code == 200
+    assert fake.calls == [("proof", "doc_abc123")]
+    body = response.json()
+    assert body["jws"] == "a.b.c"
+    assert body["proof"]["document"]["id"] == "doc_abc123"
+    assert body["proof"]["hashes"]["pdf_sha256"] == "ab" * 32
+
+
+def test_the_verify_route_looks_up_the_hash_of_the_stored_pdf(
+    fake: FakeClient, http: TestClient
+) -> None:
+    response = http.get("/documents/doc_abc123/verify")
+
+    assert response.status_code == 200
+    assert fake.calls == [("get", "doc_abc123"), ("verify", "ab" * 32)]
+    [match] = response.json()["matches"]
+    assert match["document_id"] == "doc_abc123"
+    assert match["state"] == "available"
+
+
+def test_the_verify_route_answers_409_for_a_document_without_a_hash(
+    fake: FakeClient, http: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(STORED_DOCUMENT, "sha256", None)
+
+    response = http.get("/documents/doc_abc123/verify")
+
+    assert response.status_code == 409
+    assert fake.calls == [("get", "doc_abc123")]
+
+
+def test_the_me_route_answers_the_identity_of_the_key(fake: FakeClient, http: TestClient) -> None:
+    response = http.get("/me")
+
+    assert response.status_code == 200
+    assert fake.calls == [("whoami", None)]
+    assert response.json()["org"]["slug"] == "acme"
+    assert response.json()["key"]["preview"] == "pp_sandbox_3f9a...d7e8"
 
 
 def _normalized(text: str) -> str:

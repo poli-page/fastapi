@@ -894,13 +894,9 @@ wheels = [
 [[package]]
 name = "poli-page"
 version = "0.19.0"
-source = { registry = "https://pypi.org/simple" }
+source = { git = "https://github.com/poli-page/sdk-python?rev=4665a67c183ef80a39d511dd76bde19d9aa14cf8#4665a67c183ef80a39d511dd76bde19d9aa14cf8" }
 dependencies = [
     { name = "httpx" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/48/9f/323bab3641f06a7076262f0c4428918d0c732974199ef99d6d4f4ea20555/poli_page-0.19.0.tar.gz", hash = "sha256:a3bbe10f6dcafcd9a4ec4efe404c70161011bdb315ffd6cfd0056d286aaa086e", size = 135516, upload-time = "2026-12-05T17:55:52.167Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/86/59/ce874299bfcc73a46db256e231e51abafc6e35d2de23e9e1db17be1afdb0/poli_page-0.19.0-py3-none-any.whl", hash = "sha256:18b93ead81a3fa7e74d517e30095900e81e8da7345044529ad7aa754a4cc5ab2", size = 46491, upload-time = "2026-12-05T17:55:51.007Z" },
 ]
 
 [[package]]
@@ -936,7 +932,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.100,<1.0" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.25" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
-    { name = "poli-page", specifier = ">=0.19,<0.20" },
+    { name = "poli-page", git = "https://github.com/poli-page/sdk-python?rev=4665a67c183ef80a39d511dd76bde19d9aa14cf8" },
     { name = "pydantic", specifier = ">=2.0,<3" },
     { name = "pydantic-settings", specifier = ">=2.0,<3" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },

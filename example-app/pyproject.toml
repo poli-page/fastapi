@@ -13,6 +13,8 @@ dependencies = [
 [tool.uv.sources]
 # example-app installs poli-page-fastapi from the local source.
 poli-page-fastapi = { path = "..", editable = true }
+# The SDK at the sdk-python main commit whose api-contract.pin this repo's api-contract.pin copies.
+poli-page = { git = "https://github.com/poli-page/sdk-python", rev = "4665a67c183ef80a39d511dd76bde19d9aa14cf8" }
 
 [dependency-groups]
 # The contract test (tests/test_contract.py) drives the app with FastAPI's TestClient.

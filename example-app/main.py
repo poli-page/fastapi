@@ -10,6 +10,7 @@ Run:
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 from pathlib import Path
 from typing import Annotated, Any, Literal, cast
@@ -90,6 +91,13 @@ def render_stream(client: Client, payload: DemoInput) -> PdfStreamResponse:
     return PdfStreamResponse(stream, filename="welcome-stream.pdf", inline=True)
 
 
+# ----- 2b. render.preview
+@app.get("/render/preview", response_class=PreviewResponse, tags=["render"])
+def render_preview(client: Client, payload: DemoInput) -> PreviewResponse:
+    preview = client.render.preview(payload)
+    return PreviewResponse(preview.html)
+
+
 # ----- 3. render_to_file
 @app.post("/render/file", tags=["render"])
 def render_to_file(client: Client, payload: DemoInput) -> dict[str, str]:
@@ -167,6 +175,27 @@ def document_preview(document_id: str, client: Client) -> PreviewResponse:
 def document_delete(document_id: str, client: Client) -> Response:
     client.documents.delete(document_id)
     return Response(status_code=204)
+
+
+# ----- 8b. documents.proof
+@app.get("/documents/{document_id}/proof", tags=["documents"])
+def document_proof(document_id: str, client: Client) -> dict[str, Any]:
+    return dataclasses.asdict(client.documents.proof(document_id))
+
+
+# ----- 8c. documents.verify — is the stored PDF's SHA-256 one the API issued?
+@app.get("/documents/{document_id}/verify", tags=["documents"])
+def document_verify(document_id: str, client: Client) -> dict[str, Any]:
+    descriptor = client.documents.get(document_id)
+    if descriptor.sha256 is None:
+        raise HTTPException(409, "The API did not send a SHA-256 for this document.")
+    return dataclasses.asdict(client.documents.verify(descriptor.sha256))
+
+
+# ----- 8d. auth.whoami
+@app.get("/me", tags=["auth"])
+def whoami(client: Client) -> dict[str, Any]:
+    return dataclasses.asdict(client.auth.whoami())
 
 
 # ----- 9. Error handling — a template that does not exist answers 404 TEMPLATE_NOT_FOUND

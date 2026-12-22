@@ -58,11 +58,15 @@ def substitute(value: Any, mock: str) -> Any:
 
 
 class RecordedRequest:
-    __slots__ = ("headers", "method", "path")
+    __slots__ = ("body", "headers", "method", "path")
 
-    def __init__(self, method: str, path: str, headers: Mapping[str, str]) -> None:
+    def __init__(
+        self, method: str, path: str, headers: Mapping[str, str], body: bytes = b""
+    ) -> None:
         self.method = method
         self.path = path
+        #: The request body, as sent (empty for a request without one).
+        self.body = body
         #: Lowercased header names.
         self.headers = headers
 
@@ -115,10 +119,9 @@ class MockServer:
 
             def _handle_step(self) -> None:
                 length = int(self.headers.get("Content-Length") or 0)
-                if length:
-                    self.rfile.read(length)
+                body = self.rfile.read(length) if length else b""
                 headers = {name.lower(): value for name, value in self.headers.items()}
-                step = server._record(RecordedRequest(self.command, self.path, headers))
+                step = server._record(RecordedRequest(self.command, self.path, headers, body))
                 if step is None:
                     # More requests than the case has answers: make it visible in the diff.
                     self._answer({"status": 599, "json": {"error": "MOCK_EXHAUSTED"}})
