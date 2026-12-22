@@ -359,6 +359,7 @@ def test_the_verify_route_answers_409_for_a_document_without_a_hash(
     response = http.get("/documents/doc_abc123/verify")
 
     assert response.status_code == 409
+    assert response.json() == {"detail": "The API did not send a SHA-256 for this document."}
     assert fake.calls == [("get", "doc_abc123")]
 
 
