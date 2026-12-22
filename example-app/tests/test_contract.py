@@ -82,14 +82,17 @@ def _load_skip_list() -> dict[str, str]:
 _UUID_V4 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 
 
-def _describe_requests(recorded: Sequence[RecordedRequest]) -> list[dict[str, str]]:
+def _describe_requests(
+    recorded: Sequence[RecordedRequest], expected: Sequence[Mapping[str, Any]]
+) -> list[dict[str, Any]]:
     """The recorded requests in the shape of `expect.requests`.
 
-    A field that breaks the expectation keeps the observed value, so the diff shows it.
+    A field that breaks the expectation keeps the observed value, so the diff shows it. A
+    request body is described (as `json`) only where the expectation at that position has one.
     """
     first_key: str | None = None
-    out: list[dict[str, str]] = []
-    for req in recorded:
+    out: list[dict[str, Any]] = []
+    for position, req in enumerate(recorded):
         authorization = req.headers.get("authorization")
         if authorization is None:
             auth = "none"
@@ -105,14 +108,18 @@ def _describe_requests(recorded: Sequence[RecordedRequest]) -> list[dict[str, st
         else:
             first_key = first_key or key
             idempotency_key = "stable" if key == first_key else f"changed: {first_key} then {key}"
-        out.append(
-            {
-                "method": req.method,
-                "path": req.path,
-                "auth": auth,
-                "idempotencyKey": idempotency_key,
-            }
-        )
+        described: dict[str, Any] = {
+            "method": req.method,
+            "path": req.path,
+            "auth": auth,
+            "idempotencyKey": idempotency_key,
+        }
+        if position < len(expected) and "json" in expected[position]:
+            try:
+                described["json"] = json.loads(req.body)
+            except ValueError:
+                described["json"] = f"body is not JSON: {req.body[:200]!r}"
+        out.append(described)
     return out
 
 
@@ -157,7 +164,7 @@ def _run_case(case: Mapping[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
         except ValueError:
             actual["json"] = f"body is not JSON: {response.content[:200]!r}"
     if "requests" in expect:
-        actual["requests"] = _describe_requests(server.requests)
+        actual["requests"] = _describe_requests(server.requests, expect["requests"])
     assert actual == expect
 
 
