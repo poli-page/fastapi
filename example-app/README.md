@@ -51,9 +51,9 @@ take the optional query parameters `project`, `template` and `name` (defaults
 default 320) and `format` (`png`, `jpeg` or `webp`, default `png`); a value out of range
 answers `400` with a JSON body.
 
-JSON answers carry the API's field names, in camelCase (`documentId`, `presignedPdfUrl`); your
-`metadata` keys are answered as you sent them. `POST /documents` answers the document's
-descriptor plus `id` (the same value as `documentId`), and the thumbnails route answers an array.
+The routes that answer an SDK result use the API's field names, in camelCase (`documentId`,
+`presignedPdfUrl`); your `metadata` keys are answered as you sent them.
+`POST /documents` answers the document's descriptor plus `id` (the same value as `documentId`), and the thumbnails route answers an array.
 
 Known gap: `GET /documents/{id}` answers a `302` to a presigned storage URL. The explorer
 runs its calls with `fetch`, which follows that redirect in CORS mode, so the Get call fails

@@ -467,3 +467,5 @@ def test_the_stored_document_answers_the_id_the_kit_reads(
     assert body["documentId"] == "doc_abc123"
     assert body["presignedPdfUrl"] == DESCRIPTOR.presigned_pdf_url
     assert body["metadata"] == {"customer_id": "cust_123"}
+    # The SDK's private fields (`_client`) stay out of the answer.
+    assert "Client" not in body
