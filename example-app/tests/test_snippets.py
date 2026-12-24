@@ -2,12 +2,17 @@
 
 Each snippet runs here, against the local mock API where it calls Poli Page. `README.md` links
 to these files and the docs pages embed them, so none of those pages keeps a Python fence of
-its own.
+its own. The exception is `snippets/api/`, the signatures of the API page: they are not run but
+compared with the package's source.
 """
 
 from __future__ import annotations
 
+import ast
+import importlib
+import logging
 import re
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -26,6 +31,8 @@ from snippets import (
     responses,
 )
 
+import poli_page_fastapi
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DOCS_PAGES = "docs/src/content/docs"
 PAGES = [
@@ -35,6 +42,10 @@ PAGES = [
     f"{DOCS_PAGES}/concepts/responses.mdx",
     f"{DOCS_PAGES}/getting-started/install.mdx",
     f"{DOCS_PAGES}/getting-started/quick-start.mdx",
+    f"{DOCS_PAGES}/production/errors.mdx",
+    f"{DOCS_PAGES}/production/observability.mdx",
+    f"{DOCS_PAGES}/production/testing.mdx",
+    f"{DOCS_PAGES}/reference/api.mdx",
 ]
 #: A link of the README, or a `?raw` import of a docs page, to a file of the example app.
 EXAMPLE_APP_FILE = re.compile(
@@ -61,6 +72,106 @@ def test_setup_snippet_registers_the_error_handler_unless_turned_off(
     app: FastAPI, handled: bool
 ) -> None:
     assert (PoliPageError in app.exception_handlers) is handled
+
+
+def test_testing_snippet_passes_against_the_quick_start_app(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(sys.modules, "main", quick_start)  # its `from main import app`
+    from snippets import testing
+
+    tests = [value for name, value in vars(testing).items() if name.startswith("test_")]
+    assert tests
+    for test in tests:
+        test()
+
+
+_NOT_FOUND: dict[str, Any] = {
+    "status": 404,
+    "json": {"error": "TEMPLATE_NOT_FOUND", "detail": "Template not found."},
+}
+_UNAVAILABLE: dict[str, Any] = {
+    "status": 503,
+    "headers": {"retry-after": "0"},
+    "json": {"error": "INTERNAL_ERROR", "detail": "Try again."},
+}
+
+
+@pytest.mark.parametrize(
+    ("api", "status", "logged"),
+    [
+        pytest.param(PDF_STEPS, 200, [], id="rendered"),
+        pytest.param([_UNAVAILABLE, *PDF_STEPS], 200, ["retry 2 in "], id="retried"),
+        pytest.param([_NOT_FOUND], 404, ["TEMPLATE_NOT_FOUND request_id=-: "], id="failed"),
+    ],
+)
+def test_observability_snippet_logs_retries_and_failures(
+    api: list[dict[str, Any]],
+    status: int,
+    logged: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with mock_api(api, monkeypatch) as server:
+        # The snippet builds its client when imported, so import it anew for each mock.
+        sys.modules.pop("snippets.observability", None)
+        observability = importlib.import_module("snippets.observability")
+        with caplog.at_level(logging.WARNING), TestClient(observability.app) as client:
+            response = client.get("/welcome.pdf")
+
+    # The SDK logs on the same `poli_page` logger: keep the lines of the hooks.
+    messages = [r.getMessage() for r in caplog.records if r.filename == "observability.py"]
+    assert response.status_code == status
+    assert len(messages) == len(logged)
+    assert all(m.startswith(start) for m, start in zip(messages, logged, strict=True))
+    assert len(server.requests) == len(api)
+
+
+def _declarations(body: list[ast.stmt], owner: str = "") -> dict[str, str]:
+    """`name` or `Class.name` to what it declares.
+
+    A class gives its bases, a function its signature, an annotated name its annotation. The
+    value of an annotated name is left out: the settings' defaults are `Field(...)` calls in the
+    source, which the API page does not show.
+    """
+    found: dict[str, str] = {}
+    for node in body:
+        if isinstance(node, ast.ClassDef):
+            found[owner + node.name] = ", ".join(ast.unparse(base) for base in node.bases)
+            found |= _declarations(node.body, f"{node.name}.")
+        elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+            node.body = []  # the signature and its decorators only
+            found[owner + node.name] = ast.unparse(node)
+        elif isinstance(node, ast.AnnAssign):
+            found[owner + ast.unparse(node.target)] = ast.unparse(node.annotation)
+    return found
+
+
+def _declarations_of(files: list[Path]) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for file in files:
+        found |= _declarations(ast.parse(file.read_text(encoding="utf-8")).body)
+    return found
+
+
+def test_api_page_shows_the_signatures_of_every_export() -> None:
+    stubs = sorted((REPO_ROOT / "example-app/snippets/api").glob("*.py"))
+    page = (REPO_ROOT / DOCS_PAGES / "reference/api.mdx").read_text(encoding="utf-8")
+    assert sorted(EXAMPLE_APP_FILE.findall(page)) == [f"snippets/api/{s.name}" for s in stubs]
+
+    shown = _declarations_of(stubs)
+    exports = set(poli_page_fastapi.__all__) - {"__version__"}
+    assert {name.split(".")[0] for name in shown} == exports
+
+    package = _declarations_of(sorted((REPO_ROOT / "src/poli_page_fastapi").glob("*.py")))
+    public = {
+        name: signature
+        for name, signature in package.items()
+        if name.split(".")[0] in exports
+        and (name.endswith(("__init__", "__call__")) or not name.split(".")[-1].startswith("_"))
+    }
+    del public["PdfStreamResponse.__call__"]  # the ASGI entry point, not called by users
+    assert shown == public
 
 
 def _configuration() -> FastAPI:

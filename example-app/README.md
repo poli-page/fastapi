@@ -66,7 +66,7 @@ shutdown, and an uncaught `PoliPageError` answers its `to_payload()` JSON.
 
 ## Snippets
 
-`snippets/` holds the Python code that the root `README.md` and five pages of the docs site show, one file per snippet: the pages embed the files and the README links to them. `tests/test_snippets.py` runs each one, against the mock API where it calls Poli Page.
+`snippets/` holds the Python code that the root `README.md` and nine pages of the docs site show, one file per snippet: the pages embed the files and the README links to them. `tests/test_snippets.py` runs each one, against the mock API where it calls Poli Page. The files in `snippets/api/` are the signatures of the docs site's API page: they are not run, the same test compares them with the package's source.
 
 ## Contract tests
 

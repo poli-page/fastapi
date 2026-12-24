@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Example app contract test: it fails on a demo manifest whose calls differ from the contract's demo routes (`implDemo`, plus `render_to_file` and the error one), with the contract repo's `check-consumer.py`.
 - Example app contract test: it also runs `check-consumer.py docs`, which fails on a demo route that the README or the docs site does not name. Both now list the example app's routes.
 - Docs: the Install, Quick start, Client access, Configuration and Responses pages embed their code from `example-app/snippets/`, which the example app's tests run, and the README links to those files in place of its Python blocks.
+- Docs: the Errors, Observability, Testing and API pages embed their code from `example-app/snippets/` too. The Errors example is now the `RateLimitError` app that the README links to (its `429` body is `{"retry_after": …}`), and the API page's signatures are compared with the package's source by the example app's tests.
 
 ## [0.17.0] - 2026-12-01
 
