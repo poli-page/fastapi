@@ -3,6 +3,9 @@ title: Errors
 description: How a PoliPageError becomes a JSON answer in FastAPI, the status mapping, and how to handle SDK errors yourself.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import rateLimit from '@example-app/snippets/rate_limit.py?raw';
+
 The SDK raises one exception family rooted at `PoliPageError`. `setup_poli_page(app)` registers a handler that answers it as JSON, so a route that lets an SDK error through needs no `try` block.
 
 ## The error
@@ -44,37 +47,7 @@ For a streamed PDF, build the `PdfStreamResponse` in the route, so its errors re
 
 ## Example
 
-```python
-# main.py
-from typing import Annotated
-
-from fastapi import Depends, FastAPI
-from fastapi.responses import JSONResponse, Response
-from poli_page import PoliPage, RateLimitError
-
-from poli_page_fastapi import PdfResponse, get_poli_page_client, setup_poli_page
-
-app = FastAPI()
-setup_poli_page(app)
-
-Client = Annotated[PoliPage, Depends(get_poli_page_client)]
-
-
-@app.get("/invoice/{invoice_id}.pdf")
-def invoice_pdf(invoice_id: str, client: Client) -> Response:
-    try:
-        pdf = client.render.pdf({
-            "project": "billing",
-            "template": "invoice",
-            "data": {"invoiceNumber": invoice_id},
-        })
-    except RateLimitError as exc:
-        return JSONResponse(
-            status_code=429,
-            content={"code": exc.code, "requestId": exc.request_id},
-        )
-    return PdfResponse(pdf, filename=f"invoice-{invoice_id}.pdf")
-```
+<Code code={rateLimit} lang="python" />
 
 ## See also
 - [Configuration](../../concepts/configuration/)
