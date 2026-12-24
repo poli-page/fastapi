@@ -283,7 +283,9 @@ else:
             routes = {**CONTRACT["implDemo"], **extra_routes}
             contract.write_text(json.dumps({**CONTRACT, "implDemo": routes}), encoding="utf-8")
 
-        result = _check(check_consumer, "docs", GIT_DIR=release_history, POLI_CONTRACT=str(contract))
+        result = _check(
+            check_consumer, "docs", GIT_DIR=release_history, POLI_CONTRACT=str(contract)
+        )
 
         output = "".join(f"{problem}\n" for problem in problems)
         assert result == (int(bool(problems)), output)

@@ -1,5 +1,6 @@
 # main.py
 import os
+from typing import Annotated
 
 from fastapi import Depends, FastAPI
 from poli_page import PoliPage
@@ -15,5 +16,5 @@ sandbox = PoliPageDependency(
 
 
 @app.get("/health/poli-page")
-def health(client: PoliPage = Depends(sandbox)) -> dict[str, str]:
+def health(client: Annotated[PoliPage, Depends(sandbox)]) -> dict[str, str]:
     return {"client": type(client).__name__}
