@@ -19,6 +19,10 @@ are the SDK's own and are ignored here. The answer's JSON is the error handler's
 Every case must pass: `test_every_case_passed` compares the ids that passed with the ids of
 the contract's `impl` cases, so it also fails after a filtered run that leaves some out.
 
+The demo manifest's calls must be the contract's demo routes (`implDemo`, plus
+`render_to_file` and the error one), both ways: the contract repo's `check-consumer.py` checks
+them. It is downloaded with `curl` at the commit `api-contract.pin` names.
+
 Locally, from `example-app/`: `POLI_CONTRACT=/path/to/contract.json uv run pytest`. Without
 it the module fails.
 """
@@ -29,13 +33,15 @@ import base64
 import json
 import os
 import re
+import subprocess
+import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
-from main import app
+from main import STATIC_DIR, app
 from mock_api import ContractError, MockServer, RecordedRequest, substitute
 
 from poli_page_fastapi import get_poli_page_client
@@ -192,3 +198,48 @@ else:
     # Keep this test after `test_case`: pytest runs a module's tests in file order.
     def test_every_case_passed() -> None:
         assert sorted(PASSED ^ {c["id"] for c in IMPL_CASES}) == [], "impl cases that did not pass"
+
+    @pytest.fixture(scope="module")
+    def check_consumer(tmp_path_factory: pytest.TempPathFactory) -> Path:
+        """The contract repo's `check-consumer.py`, at the commit `api-contract.pin` names.
+
+        It reads the `contract.json` that `POLI_CONTRACT` names, the same file as this suite.
+        """
+        pin = Path(__file__).resolve().parents[2] / "api-contract.pin"
+        commit = pin.read_text(encoding="utf-8").split()[0]
+        url = f"https://raw.githubusercontent.com/poli-page/api-contract/{commit}/check-consumer.py"
+        script = tmp_path_factory.mktemp("mirror") / "check-consumer.py"
+        subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(script), url], check=True)
+        return script
+
+    @pytest.mark.parametrize(
+        ("extra_calls", "problems"),
+        [
+            pytest.param([], [], id="the-demo-manifest"),
+            pytest.param(
+                [{"call": "not.a.call", "method": "GET", "route": "/not-a-route"}],
+                ["not in the contract: not.a.call GET /not-a-route"],
+                id="an-extra-demo-route",
+            ),
+        ],
+    )
+    def test_demo_manifest_is_the_contract_demo_routes(
+        extra_calls: list[dict[str, str]],
+        problems: list[str],
+        check_consumer: Path,
+        tmp_path: Path,
+    ) -> None:
+        manifest = json.loads((STATIC_DIR / "demo-manifest.json").read_text(encoding="utf-8"))
+        manifest["calls"] += extra_calls
+        checked = tmp_path / "demo-manifest.json"
+        checked.write_text(json.dumps(manifest), encoding="utf-8")
+
+        run = subprocess.run(
+            [sys.executable, str(check_consumer), "manifest", str(checked)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        output = "".join(f"{checked}: {problem}\n" for problem in problems)
+        assert (run.returncode, run.stdout + run.stderr) == (int(bool(problems)), output)
