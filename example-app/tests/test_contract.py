@@ -21,7 +21,9 @@ the contract's `impl` cases, so it also fails after a filtered run that leaves s
 
 The demo manifest's calls must be the contract's demo routes (`implDemo`, plus
 `render_to_file` and the error one), both ways: the contract repo's `check-consumer.py` checks
-them. It is downloaded with `curl` at the commit `api-contract.pin` names.
+them. It is downloaded with `curl` at the commit `api-contract.pin` names. Its `docs` command
+checks that `README.md` and the docs site each name every `implDemo` route, and that an
+`api-contract.pin` moved since the last release has a `CHANGELOG.md` entry.
 
 Locally, from `example-app/`: `POLI_CONTRACT=/path/to/contract.json uv run pytest`. Without
 it the module fails.
@@ -35,21 +37,20 @@ import os
 import re
 import subprocess
 import sys
-from collections.abc import Mapping, Sequence
+import time
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
 from main import STATIC_DIR, app
-from mock_api import ContractError, MockServer, RecordedRequest, substitute
-
-from poli_page_fastapi import get_poli_page_client
+from mock_api import TEST_API_KEY, ContractError, RecordedRequest, mock_api, substitute
 
 KNOWN_FORMAT_VERSION = 4
-
-#: The app's key in every case: a well-formed sandbox key (`pp_sandbox_` + 32 hex).
-TEST_API_KEY = "pp_sandbox_0123456789abcdef0123456789abcdef"
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_REPO_URL = "https://github.com/poli-page/fastapi"
+_CLONE_ATTEMPTS = 4
 
 
 def _load_contract(path: str) -> dict[str, Any]:
@@ -125,25 +126,13 @@ def _media_type(content_type: str | None) -> str | None:
 
 def _run_case(case: Mapping[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     substitute(case, "http://127.0.0.1")  # an unknown placeholder fails before any request
-    server = MockServer(cast(list[Mapping[str, Any]], case["responses"]))
-    try:
+    with mock_api(cast(list[Mapping[str, Any]], case["responses"]), monkeypatch) as server:
         request = cast(Mapping[str, Any], substitute(case["request"], server.origin))
-        # Only the key and the base URL: every other option keeps the SDK default.
-        for name in [n for n in os.environ if n.upper().startswith("POLI_PAGE_")]:
-            monkeypatch.delenv(name)
-        monkeypatch.setenv("POLI_PAGE_API_KEY", TEST_API_KEY)
-        monkeypatch.setenv("POLI_PAGE_BASE_URL", server.origin)
-        get_poli_page_client.cache_clear()
         # The `with` block runs the app's lifespan, which builds the client from the env.
         with TestClient(app, raise_server_exceptions=False) as client:
             response = client.request(
                 cast(str, request["method"]), cast(str, request["path"]), follow_redirects=False
             )
-    finally:
-        server.close()
-        get_poli_page_client.cache_clear()
-    if server.errors:
-        raise server.errors[0]
 
     expect = cast(dict[str, Any], substitute(case["expect"], server.origin))
     actual: dict[str, Any] = {"status": response.status_code}
@@ -166,6 +155,31 @@ def _run_case(case: Mapping[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Cloning the release history
+# ---------------------------------------------------------------------------
+
+
+def _clone_history(url: str, directory: Path, sleep: Callable[[float], None] = time.sleep) -> str:
+    """The git directory of a clone of `url`, without a checkout, made under `directory`.
+
+    GitHub can refuse a clone for a moment (a 403 in CI), so a failed one is tried again, each
+    time into a new directory.
+    """
+    attempt = 1
+    while True:
+        target = directory / f"clone-{attempt}"
+        command = ["git", "clone", "--quiet", "--no-checkout", url, str(target)]
+        try:
+            subprocess.run(command, check=True, timeout=120)
+            return str(target / ".git")
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            if attempt == _CLONE_ATTEMPTS:
+                raise
+        sleep(2**attempt)
+        attempt += 1
+
+
+# ---------------------------------------------------------------------------
 # Suite
 # ---------------------------------------------------------------------------
 
@@ -181,6 +195,7 @@ if not _CONTRACT_PATH:
 
 else:
     CONTRACT = _load_contract(_CONTRACT_PATH)
+    CONTRACT_FILE = Path(_CONTRACT_PATH).resolve()  # check-consumer.py runs from the root
     ALL_CASES = cast(list[dict[str, Any]], CONTRACT["cases"])
     IMPL_CASES = [c for c in ALL_CASES if c.get("kind") == "impl"]
     PASSED: set[str] = set()
@@ -205,12 +220,23 @@ else:
 
         It reads the `contract.json` that `POLI_CONTRACT` names, the same file as this suite.
         """
-        pin = Path(__file__).resolve().parents[2] / "api-contract.pin"
+        pin = _REPO_ROOT / "api-contract.pin"
         commit = pin.read_text(encoding="utf-8").split()[0]
         url = f"https://raw.githubusercontent.com/poli-page/api-contract/{commit}/check-consumer.py"
         script = tmp_path_factory.mktemp("mirror") / "check-consumer.py"
         subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(script), url], check=True)
         return script
+
+    def _check(script: Path, *args: str, **env: str) -> tuple[int, str]:
+        run = subprocess.run(
+            [sys.executable, str(script), *args],
+            cwd=_REPO_ROOT,
+            env={**os.environ, "POLI_CONTRACT": str(CONTRACT_FILE), **env},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return run.returncode, run.stdout + run.stderr
 
     @pytest.mark.parametrize(
         ("extra_calls", "problems"),
@@ -228,18 +254,89 @@ else:
         problems: list[str],
         check_consumer: Path,
         tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
+        # A relative path resolves against pytest's directory, not the one the script runs in.
+        monkeypatch.setenv("POLI_CONTRACT", "relative/contract.json")
         manifest = json.loads((STATIC_DIR / "demo-manifest.json").read_text(encoding="utf-8"))
         manifest["calls"] += extra_calls
         checked = tmp_path / "demo-manifest.json"
         checked.write_text(json.dumps(manifest), encoding="utf-8")
 
-        run = subprocess.run(
-            [sys.executable, str(check_consumer), "manifest", str(checked)],
+        output = "".join(f"{checked}: {problem}\n" for problem in problems)
+        assert _check(check_consumer, "manifest", str(checked)) == (int(bool(problems)), output)
+
+    @pytest.fixture(scope="module")
+    def release_history(tmp_path_factory: pytest.TempPathFactory) -> str:
+        """The git directory `check-consumer.py docs` reads the release tags from.
+
+        The repo's own, unless it is shallow, as CI's checkout is: then that of a full clone.
+        """
+        shallow, git_dir = subprocess.run(
+            ["git", "rev-parse", "--is-shallow-repository", "--absolute-git-dir"],
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
-            check=False,
+            check=True,
+        ).stdout.splitlines()
+        if shallow == "false":
+            return git_dir
+        return _clone_history(_REPO_URL, tmp_path_factory.mktemp("history"))
+
+    @pytest.mark.parametrize(
+        ("failures", "cloned"),
+        [
+            pytest.param(1, True, id="refused-once"),
+            pytest.param(_CLONE_ATTEMPTS, False, id="refused-every-time"),
+        ],
+    )
+    def test_history_clone_is_retried(failures: int, cloned: bool, tmp_path: Path) -> None:
+        source = tmp_path / "source"  # not a repository until the last refused attempt
+        waits: list[float] = []
+
+        def wait(seconds: float) -> None:
+            waits.append(seconds)
+            if cloned and len(waits) == failures:
+                subprocess.run(["git", "init", "--quiet", str(source)], check=True)
+
+        if cloned:
+            assert Path(_clone_history(str(source), tmp_path, wait), "HEAD").is_file()
+            assert len(waits) == failures
+        else:
+            with pytest.raises(subprocess.CalledProcessError):
+                _clone_history(str(source), tmp_path, wait)
+            assert len(waits) == failures - 1
+
+    @pytest.mark.parametrize(
+        ("extra_routes", "problems"),
+        [
+            pytest.param({}, [], id="the-readme-and-the-docs"),
+            pytest.param(
+                {"not.a.call": {"method": "GET", "path": "/not-a-route"}},
+                [
+                    "README.md: GET /not-a-route is not documented",
+                    "docs/src/content/docs: GET /not-a-route is not documented",
+                ],
+                id="an-undocumented-demo-route",
+            ),
+        ],
+    )
+    def test_docs_document_every_demo_route(
+        extra_routes: dict[str, dict[str, str]],
+        problems: list[str],
+        check_consumer: Path,
+        release_history: str,
+        tmp_path: Path,
+    ) -> None:
+        contract = CONTRACT_FILE
+        if extra_routes:
+            contract = tmp_path / "contract.json"
+            routes = {**CONTRACT["implDemo"], **extra_routes}
+            contract.write_text(json.dumps({**CONTRACT, "implDemo": routes}), encoding="utf-8")
+
+        result = _check(
+            check_consumer, "docs", GIT_DIR=release_history, POLI_CONTRACT=str(contract)
         )
 
-        output = "".join(f"{checked}: {problem}\n" for problem in problems)
-        assert (run.returncode, run.stdout + run.stderr) == (int(bool(problems)), output)
+        output = "".join(f"{problem}\n" for problem in problems)
+        assert result == (int(bool(problems)), output)

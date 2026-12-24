@@ -3,6 +3,9 @@ title: Client access
 description: Reach the Poli Page client from FastAPI routes with Depends, build a per-router client, and know when it is closed.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import clientAccess from '@example-app/snippets/client_access.py?raw';
+
 Routes reach the SDK's `PoliPage` client through FastAPI's dependency injection. There is one process-wide client for the common case, and a class-based dependency for a client with its own settings.
 
 ## The shared client
@@ -21,30 +24,7 @@ The client is synchronous. A `def` route runs in FastAPI's threadpool, which is 
 
 ## Example
 
-```python
-# main.py
-from typing import Annotated
-
-from fastapi import Depends, FastAPI
-from fastapi.concurrency import run_in_threadpool
-from poli_page import PoliPage
-
-from poli_page_fastapi import PdfResponse, get_poli_page_client, setup_poli_page
-
-app = FastAPI()
-setup_poli_page(app)
-
-Client = Annotated[PoliPage, Depends(get_poli_page_client)]
-
-
-@app.get("/welcome.pdf")
-async def welcome(client: Client) -> PdfResponse:
-    pdf = await run_in_threadpool(
-        client.render.pdf,
-        {"project": "getting-started", "template": "welcome", "data": {"name": "World"}},
-    )
-    return PdfResponse(pdf, filename="welcome.pdf")
-```
+<Code code={clientAccess} lang="python" />
 
 ## See also
 - [Configuration](../configuration/)
