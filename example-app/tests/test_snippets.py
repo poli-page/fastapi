@@ -128,10 +128,16 @@ def test_observability_snippet_logs_retries_and_failures(
 
 
 def _declarations(body: list[ast.stmt], owner: str = "") -> dict[str, str]:
-    """`name` or `Class.name` to its signature, for each function and annotated name."""
+    """`name` or `Class.name` to what it declares.
+
+    A class gives its bases, a function its signature, an annotated name its annotation. The
+    value of an annotated name is left out: the settings' defaults are `Field(...)` calls in the
+    source, which the API page does not show.
+    """
     found: dict[str, str] = {}
     for node in body:
         if isinstance(node, ast.ClassDef):
+            found[owner + node.name] = ", ".join(ast.unparse(base) for base in node.bases)
             found |= _declarations(node.body, f"{node.name}.")
         elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
             node.body = []  # the signature and its decorators only
