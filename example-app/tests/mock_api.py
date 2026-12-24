@@ -119,7 +119,7 @@ class MockServer:
     def __init__(self, steps: Sequence[Mapping[str, Any]]) -> None:
         self.steps = steps
         self.requests: list[RecordedRequest] = []
-        #: Errors raised while answering (a bad case step); `_run_case` re-raises the first.
+        #: Errors raised while answering (a bad case step); `mock_api` re-raises the first.
         self.errors: list[Exception] = []
         self._lock = threading.Lock()
         self._release = threading.Event()

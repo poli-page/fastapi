@@ -74,7 +74,7 @@ The API is the only authority on keys. This package checks only that `POLI_PAGE_
 
 [`example-app/snippets/quick_start.py`](https://github.com/poli-page/fastapi/blob/main/example-app/snippets/quick_start.py) is a complete app: it sets up `setup_poli_page`, injects the client with `Depends(get_poli_page_client)` and answers one invoice as a `PdfResponse`.
 
-Save it as `main.py`, run `uvicorn main:app`, and `GET /invoice/INV-001.pdf` returns a PDF with the correct headers. `setup_poli_page(app)` builds the client at startup, closes it at shutdown (your own `lifespan` still runs, inside it), and registers the error handler (see [Errors](#errors)).
+Save it as `main.py`, run `uvicorn main:app`, and `GET /invoice/INV-001.pdf` returns a PDF with the correct headers. The project and template must be published to your key's environment; with a fresh `sandbox` key, use project `getting-started`, template `welcome` and data `{"name": "World"}`. `setup_poli_page(app)` builds the client at startup, closes it at shutdown (your own `lifespan` still runs, inside it), and registers the error handler (see [Errors](#errors)).
 
 ## Configuration
 
@@ -88,9 +88,7 @@ Save it as `main.py`, run `uvicorn main:app`, and `GET /invoice/INV-001.pdf` ret
 | `POLI_PAGE_MAX_RETRIES`  | `max_retries` | `int`   | Retries per failed request, `[0, 10]`.      |
 | `POLI_PAGE_RETRY_DELAY`  | `retry_delay` | `float` | Initial backoff in seconds, `[0, 30]`.      |
 
-To use explicit settings on a per-router or per-endpoint basis, pass a `PoliPageSettings` instance to `PoliPageDependency`:
-
-[`example-app/snippets/configuration.py`](https://github.com/poli-page/fastapi/blob/main/example-app/snippets/configuration.py) builds one with its own `timeout` and injects it into a route.
+To use explicit settings on a per-router or per-endpoint basis, pass a `PoliPageSettings` instance to `PoliPageDependency`. [`example-app/snippets/configuration.py`](https://github.com/poli-page/fastapi/blob/main/example-app/snippets/configuration.py) builds one with its own `timeout` and injects it into a route.
 
 ## API at a glance
 

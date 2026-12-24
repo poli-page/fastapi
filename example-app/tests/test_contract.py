@@ -168,7 +168,7 @@ if not _CONTRACT_PATH:
 
 else:
     CONTRACT = _load_contract(_CONTRACT_PATH)
-    CONTRACT_FILE = Path(_CONTRACT_PATH).resolve()  # the docs check runs from the root
+    CONTRACT_FILE = Path(_CONTRACT_PATH).resolve()  # check-consumer.py runs from the root
     ALL_CASES = cast(list[dict[str, Any]], CONTRACT["cases"])
     IMPL_CASES = [c for c in ALL_CASES if c.get("kind") == "impl"]
     PASSED: set[str] = set()
@@ -204,7 +204,7 @@ else:
         run = subprocess.run(
             [sys.executable, str(script), *args],
             cwd=_REPO_ROOT,
-            env={**os.environ, **env},
+            env={**os.environ, "POLI_CONTRACT": str(CONTRACT_FILE), **env},
             capture_output=True,
             text=True,
             check=False,
@@ -227,7 +227,10 @@ else:
         problems: list[str],
         check_consumer: Path,
         tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
+        # A relative path resolves against pytest's directory, not the one the script runs in.
+        monkeypatch.setenv("POLI_CONTRACT", "relative/contract.json")
         manifest = json.loads((STATIC_DIR / "demo-manifest.json").read_text(encoding="utf-8"))
         manifest["calls"] += extra_calls
         checked = tmp_path / "demo-manifest.json"
