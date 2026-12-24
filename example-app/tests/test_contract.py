@@ -201,7 +201,10 @@ else:
 
     @pytest.fixture(scope="module")
     def check_consumer(tmp_path_factory: pytest.TempPathFactory) -> Path:
-        """The contract repo's `check-consumer.py`, at the commit `api-contract.pin` names."""
+        """The contract repo's `check-consumer.py`, at the commit `api-contract.pin` names.
+
+        It reads the `contract.json` that `POLI_CONTRACT` names, the same file as this suite.
+        """
         pin = Path(__file__).resolve().parents[2] / "api-contract.pin"
         commit = pin.read_text(encoding="utf-8").split()[0]
         url = f"https://raw.githubusercontent.com/poli-page/api-contract/{commit}/check-consumer.py"
@@ -214,8 +217,8 @@ else:
         [
             pytest.param([], [], id="the-demo-manifest"),
             pytest.param(
-                [{"call": "documents.list", "method": "GET", "route": "/documents"}],
-                ["not in the contract: documents.list GET /documents"],
+                [{"call": "not.a.call", "method": "GET", "route": "/not-a-route"}],
+                ["not in the contract: not.a.call GET /not-a-route"],
                 id="an-extra-demo-route",
             ),
         ],
