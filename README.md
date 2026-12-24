@@ -247,7 +247,7 @@ uv sync
 POLI_CONTRACT=<path to contract.json> uv run pytest
 ```
 
-Every `impl` case must pass, and the test fails without `POLI_CONTRACT`.
+Every `impl` case must pass, and the test fails without `POLI_CONTRACT`. The same test file checks the example app's demo manifest against the contract's demo routes with the contract repo's `check-consumer.py`, which it downloads with `curl` at the pinned commit (this needs network access).
 
 ## License
 

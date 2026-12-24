@@ -69,7 +69,9 @@ shutdown, and an uncaught `PoliPageError` answers its `to_payload()` JSON.
 `tests/test_contract.py` runs the integration cases of the
 [Poli Page API contract](https://github.com/poli-page/api-contract) against this app,
 with its SDK pointed at a local mock server. Every case must pass, and the test fails without
-`POLI_CONTRACT`:
+`POLI_CONTRACT`. It also checks that the explorer's manifest makes exactly the contract's demo
+calls, plus `render_to_file` and the error one, with the contract repo's `check-consumer.py`,
+which it downloads with `curl` at the commit `api-contract.pin` names:
 
 ```bash
 uv sync
