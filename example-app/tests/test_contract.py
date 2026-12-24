@@ -37,7 +37,8 @@ import os
 import re
 import subprocess
 import sys
-from collections.abc import Mapping, Sequence
+import time
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
 
@@ -49,6 +50,7 @@ from mock_api import TEST_API_KEY, ContractError, RecordedRequest, mock_api, sub
 KNOWN_FORMAT_VERSION = 4
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _REPO_URL = "https://github.com/poli-page/fastapi"
+_CLONE_ATTEMPTS = 4
 
 
 def _load_contract(path: str) -> dict[str, Any]:
@@ -153,6 +155,31 @@ def _run_case(case: Mapping[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Cloning the release history
+# ---------------------------------------------------------------------------
+
+
+def _clone_history(url: str, directory: Path, sleep: Callable[[float], None] = time.sleep) -> str:
+    """The git directory of a clone of `url`, without a checkout, made under `directory`.
+
+    GitHub can refuse a clone for a moment (a 403 in CI), so a failed one is tried again, each
+    time into a new directory.
+    """
+    attempt = 1
+    while True:
+        target = directory / f"clone-{attempt}"
+        command = ["git", "clone", "--quiet", "--no-checkout", url, str(target)]
+        try:
+            subprocess.run(command, check=True, timeout=120)
+            return str(target / ".git")
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            if attempt == _CLONE_ATTEMPTS:
+                raise
+        sleep(2**attempt)
+        attempt += 1
+
+
+# ---------------------------------------------------------------------------
 # Suite
 # ---------------------------------------------------------------------------
 
@@ -254,10 +281,31 @@ else:
         ).stdout.splitlines()
         if shallow == "false":
             return git_dir
-        clone = tmp_path_factory.mktemp("history")
-        command = ["git", "clone", "--quiet", "--no-checkout", _REPO_URL, str(clone)]
-        subprocess.run(command, check=True, timeout=120)
-        return str(clone / ".git")
+        return _clone_history(_REPO_URL, tmp_path_factory.mktemp("history"))
+
+    @pytest.mark.parametrize(
+        ("failures", "cloned"),
+        [
+            pytest.param(1, True, id="refused-once"),
+            pytest.param(_CLONE_ATTEMPTS, False, id="refused-every-time"),
+        ],
+    )
+    def test_history_clone_is_retried(failures: int, cloned: bool, tmp_path: Path) -> None:
+        source = tmp_path / "source"  # not a repository until the last refused attempt
+        waits: list[float] = []
+
+        def wait(seconds: float) -> None:
+            waits.append(seconds)
+            if cloned and len(waits) == failures:
+                subprocess.run(["git", "init", "--quiet", str(source)], check=True)
+
+        if cloned:
+            assert Path(_clone_history(str(source), tmp_path, wait), "HEAD").is_file()
+            assert len(waits) == failures
+        else:
+            with pytest.raises(subprocess.CalledProcessError):
+                _clone_history(str(source), tmp_path, wait)
+            assert len(waits) == failures - 1
 
     @pytest.mark.parametrize(
         ("extra_routes", "problems"),
