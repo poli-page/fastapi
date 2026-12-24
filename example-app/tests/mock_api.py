@@ -1,7 +1,9 @@
 """A local stand-in for the Poli Page API, for the example app's tests.
 
 `MockServer` answers a list of contract-style `responses` in order on 127.0.0.1 and
-records every request; `substitute` replaces the contract's placeholders.
+records every request; `substitute` replaces the contract's placeholders; `mock_api` points
+the integration's client at a `MockServer`; `TEST_API_KEY`, `PDF`, `DESCRIPTOR` and
+`PDF_STEPS` are the fixtures the tests share.
 """
 
 from __future__ import annotations
@@ -10,13 +12,53 @@ import base64
 import contextlib
 import email.utils
 import json
+import os
 import re
 import socket
 import threading
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, cast
+
+import pytest
+
+from poli_page_fastapi import get_poli_page_client
+
+#: A well-formed sandbox key (`pp_sandbox_` + 32 hex).
+TEST_API_KEY = "pp_sandbox_0123456789abcdef0123456789abcdef"
+PDF = b"%PDF-1.4\n%%EOF\n"
+
+DESCRIPTOR: dict[str, Any] = {
+    "apiKeyId": None,
+    "createdAt": "2026-09-29T09:45:22.000Z",
+    "diagnostics": [],
+    "documentId": "doc_abc123",
+    "environment": "sandbox",
+    "expiresAt": "2026-09-29T10:00:22.000Z",
+    "format": "A4",
+    "locale": None,
+    "metadata": {},
+    "organizationId": "org_xyz",
+    "orientation": "portrait",
+    "pageCount": 1,
+    "presignedPdfUrl": "{{mock}}/storage/doc_abc123.pdf",
+    "projectId": None,
+    "projectSlug": "getting-started",
+    "sizeBytes": len(PDF),
+    "templateId": None,
+    "templateSlug": "welcome",
+}
+
+#: The API's answers to one render: the descriptor, then the PDF it points to.
+PDF_STEPS: list[dict[str, Any]] = [
+    {"status": 200, "json": DESCRIPTOR},
+    {
+        "status": 200,
+        "headers": {"content-type": "application/pdf"},
+        "base64": base64.b64encode(PDF).decode(),
+    },
+]
 
 
 class ContractError(Exception):
@@ -163,3 +205,27 @@ class MockServer:
             do_DELETE = _handle
 
         return Handler
+
+
+@contextlib.contextmanager
+def mock_api(
+    responses: Sequence[Mapping[str, Any]], monkeypatch: pytest.MonkeyPatch
+) -> Iterator[MockServer]:
+    """The integration's client pointed, through the environment, at a mock API.
+
+    Only the key and the base URL are set: every other option keeps the SDK default. A bad
+    mock step raises on exit instead of showing up as a bad answer.
+    """
+    server = MockServer(responses)
+    try:
+        for name in [n for n in os.environ if n.upper().startswith("POLI_PAGE_")]:
+            monkeypatch.delenv(name)
+        monkeypatch.setenv("POLI_PAGE_API_KEY", TEST_API_KEY)
+        monkeypatch.setenv("POLI_PAGE_BASE_URL", server.origin)
+        get_poli_page_client.cache_clear()
+        yield server
+    finally:
+        server.close()
+        get_poli_page_client.cache_clear()
+    if server.errors:
+        raise server.errors[0]

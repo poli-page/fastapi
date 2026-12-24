@@ -3,6 +3,9 @@ title: Quick start
 description: Return your first Poli Page PDF from a FastAPI route with Depends(get_poli_page_client) and PdfResponse.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import quickStart from '@example-app/snippets/quick_start.py?raw';
+
 This page takes you from a configured app to a PDF answered by a route. You inject the client with `Depends(get_poli_page_client)`, render a template, and wrap the bytes in `PdfResponse`, which sets the PDF headers for you.
 
 ## Set up the app
@@ -19,32 +22,29 @@ The SDK client is synchronous. Declare the route with `def`, and FastAPI runs it
 
 The render needs a project and a template published to the environment of your key. Every organization has a `getting-started` project with a `welcome` template in `sandbox`, so `"project": "getting-started"`, `"template": "welcome"` and `"data": {"name": "World"}` work with a fresh `sandbox` key.
 
+## The example app's routes
+
+The [example app](https://github.com/poli-page/fastapi/tree/main/example-app) calls every SDK method from a route, and its demo explorer at `GET /` runs them.
+
+| Method | Path | SDK feature |
+| --- | --- | --- |
+| `GET` | `/render/pdf` | `render.pdf` |
+| `GET` | `/render/stream` | `render.pdf_stream` |
+| `GET` | `/render/preview` | `render.preview` |
+| `POST` | `/render/file` | `poli_page.fs.render_to_file` |
+| `POST` | `/documents` | `render.document` |
+| `GET` | `/documents/{id}` | `documents.get` |
+| `GET` | `/documents/{id}/preview` | `documents.preview` |
+| `GET` | `/documents/{id}/thumbnails` | `documents.thumbnails` |
+| `GET` | `/documents/{id}/proof` | `documents.proof` |
+| `GET` | `/documents/{id}/verify` | `documents.get`, then `documents.verify` |
+| `DELETE` | `/documents/{id}` | `documents.delete` |
+| `GET` | `/me` | `auth.whoami` |
+| `GET` | `/errors/not-found` | `render.pdf` on a missing template: the error handler answers `404` |
+
 ## Example
 
-```python
-# main.py
-from typing import Annotated
-
-from fastapi import Depends, FastAPI
-from poli_page import PoliPage
-
-from poli_page_fastapi import PdfResponse, get_poli_page_client, setup_poli_page
-
-app = FastAPI()
-setup_poli_page(app)
-
-Client = Annotated[PoliPage, Depends(get_poli_page_client)]
-
-
-@app.get("/invoice/{invoice_id}.pdf", response_class=PdfResponse)
-def invoice_pdf(invoice_id: str, client: Client) -> PdfResponse:
-    pdf = client.render.pdf({
-        "project": "billing",
-        "template": "invoice",
-        "data": {"invoiceNumber": invoice_id},
-    })
-    return PdfResponse(pdf, filename=f"invoice-{invoice_id}.pdf")
-```
+<Code code={quickStart} lang="python" />
 
 Run it with `uvicorn main:app`. `GET /invoice/INV-001.pdf` answers the PDF as `invoice-INV-001.pdf`.
 

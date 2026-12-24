@@ -3,6 +3,9 @@ title: Install
 description: Install poli-page-fastapi, set your API key and call setup_poli_page on your FastAPI app.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import install from '@example-app/snippets/install.py?raw';
+
 The FastAPI integration ships as `poli-page-fastapi` on PyPI. It wraps the Python SDK, `poli-page`, in a memoised client dependency and Starlette response classes: you install one package, which brings the SDK with it.
 
 ## Requirements
@@ -46,15 +49,7 @@ Call `setup_poli_page(app)` once, before the app starts. It builds the client at
 
 ## Example
 
-```python
-# main.py
-from fastapi import FastAPI
-
-from poli_page_fastapi import setup_poli_page
-
-app = FastAPI()
-setup_poli_page(app)
-```
+<Code code={install} lang="python" />
 
 ## See also
 - [Quick start](../quick-start/)

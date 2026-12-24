@@ -2,74 +2,29 @@
 
 from __future__ import annotations
 
-import base64
 import json
-import os
 from collections.abc import Mapping, Sequence
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from main import app
-from mock_api import MockServer
-
-from poli_page_fastapi import get_poli_page_client
-
-TEST_API_KEY = "pp_sandbox_0123456789abcdef0123456789abcdef"
-PDF = b"%PDF-1.4\n%%EOF\n"
-
-DESCRIPTOR: dict[str, Any] = {
-    "apiKeyId": None,
-    "createdAt": "2026-09-29T09:45:22.000Z",
-    "diagnostics": [],
-    "documentId": "doc_abc123",
-    "environment": "sandbox",
-    "expiresAt": "2026-09-29T10:00:22.000Z",
-    "format": "A4",
-    "locale": None,
-    "metadata": {},
-    "organizationId": "org_xyz",
-    "orientation": "portrait",
-    "pageCount": 1,
-    "presignedPdfUrl": "{{mock}}/storage/doc_abc123.pdf",
-    "projectId": None,
-    "projectSlug": "getting-started",
-    "sizeBytes": len(PDF),
-    "templateId": None,
-    "templateSlug": "welcome",
-}
+from mock_api import DESCRIPTOR, PDF, PDF_STEPS, MockServer, mock_api
 
 
 def _get_stream(
     responses: Sequence[Mapping[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> tuple[Any, bytes, MockServer]:
-    server = MockServer(responses)
-    try:
-        for name in [n for n in os.environ if n.upper().startswith("POLI_PAGE_")]:
-            monkeypatch.delenv(name)
-        monkeypatch.setenv("POLI_PAGE_API_KEY", TEST_API_KEY)
-        monkeypatch.setenv("POLI_PAGE_BASE_URL", server.origin)
-        get_poli_page_client.cache_clear()
-        with TestClient(app, raise_server_exceptions=False) as client:
-            response = client.get("/render/stream")
-    finally:
-        server.close()
-        get_poli_page_client.cache_clear()
+    with (
+        mock_api(responses, monkeypatch) as server,
+        TestClient(app, raise_server_exceptions=False) as client,
+    ):
+        response = client.get("/render/stream")
     return response, response.content, server
 
 
 def test_streams_the_pdf(monkeypatch: pytest.MonkeyPatch) -> None:
-    response, body, server = _get_stream(
-        [
-            {"status": 200, "json": DESCRIPTOR},
-            {
-                "status": 200,
-                "headers": {"content-type": "application/pdf"},
-                "base64": base64.b64encode(PDF).decode(),
-            },
-        ],
-        monkeypatch,
-    )
+    response, body, server = _get_stream(PDF_STEPS, monkeypatch)
 
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/pdf"

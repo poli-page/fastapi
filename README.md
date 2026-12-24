@@ -72,33 +72,9 @@ The API is the only authority on keys. This package checks only that `POLI_PAGE_
 
 ## Quick start
 
-```python
-# main.py
-from typing import Annotated
+[`example-app/snippets/quick_start.py`](https://github.com/poli-page/fastapi/blob/main/example-app/snippets/quick_start.py) is a complete app: it sets up `setup_poli_page`, injects the client with `Depends(get_poli_page_client)` and answers one invoice as a `PdfResponse`.
 
-from fastapi import Depends, FastAPI
-from poli_page import PoliPage
-from poli_page_fastapi import PdfResponse, get_poli_page_client, setup_poli_page
-
-app = FastAPI()
-setup_poli_page(app)  # client lifespan + error handler
-
-Client = Annotated[PoliPage, Depends(get_poli_page_client)]
-
-
-@app.get("/invoice/{invoice_id}.pdf", response_class=PdfResponse)
-def invoice_pdf(invoice_id: str, client: Client) -> PdfResponse:
-    pdf = client.render.pdf(
-        {
-            "project": "invoices",
-            "template": "monthly",
-            "data": {"invoice_id": invoice_id},
-        }
-    )
-    return PdfResponse(pdf, filename=f"invoice-{invoice_id}.pdf")
-```
-
-Run with `uvicorn main:app` and `GET /invoice/42.pdf` returns a PDF with the correct headers. `setup_poli_page(app)` builds the client at startup, closes it at shutdown (your own `lifespan` still runs, inside it), and registers the error handler (see [Errors](#errors)).
+Save it as `main.py`, run `uvicorn main:app`, and `GET /invoice/INV-001.pdf` returns a PDF with the correct headers. `setup_poli_page(app)` builds the client at startup, closes it at shutdown (your own `lifespan` still runs, inside it), and registers the error handler (see [Errors](#errors)).
 
 ## Configuration
 
@@ -114,16 +90,7 @@ Run with `uvicorn main:app` and `GET /invoice/42.pdf` returns a PDF with the cor
 
 To use explicit settings on a per-router or per-endpoint basis, pass a `PoliPageSettings` instance to `PoliPageDependency`:
 
-```python
-# main.py
-import os
-
-from poli_page_fastapi import PoliPageDependency, PoliPageSettings
-
-sandbox = PoliPageDependency(
-    settings=PoliPageSettings(api_key=os.environ["POLI_PAGE_API_KEY"]),
-)
-```
+[`example-app/snippets/configuration.py`](https://github.com/poli-page/fastapi/blob/main/example-app/snippets/configuration.py) builds one with its own `timeout` and injects it into a route.
 
 ## API at a glance
 
@@ -161,11 +128,7 @@ Full reference: the exports of [`src/poli_page_fastapi/__init__.py`](https://git
 }
 ```
 
-Other exceptions are not touched. To handle SDK errors yourself, turn the handler off:
-
-```python
-setup_poli_page(app, error_handler=False)
-```
+Other exceptions are not touched. To handle SDK errors yourself, turn the handler off with `setup_poli_page(app, error_handler=False)`, as [`example-app/snippets/error_handler_off.py`](https://github.com/poli-page/fastapi/blob/main/example-app/snippets/error_handler_off.py) does.
 
 `FastAPI(lifespan=poli_page_lifespan)` on its own registers no handler: use `setup_poli_page(app)` instead (not both, or the client lifespan runs twice), or register the handler yourself with `app.add_exception_handler(PoliPageError, poli_page_exception_handler)`. Call `setup_poli_page` before the app starts; afterwards it raises `RuntimeError`.
 
@@ -182,25 +145,7 @@ The SDK raises one exception family rooted at `PoliPageError`. The four categori
 
 Two more codes come from the SDK itself: `invalid_response` (`InvalidResponseError`, a `2xx` whose body is not JSON) and `io_error` (a `PoliPageError` from `render_to_file` when it cannot write the file, with the `OSError` as `__cause__`).
 
-Catch one in the route when it needs its own answer:
-
-```python
-# main.py
-from fastapi.responses import JSONResponse
-from poli_page import RateLimitError
-
-
-@app.get("/invoice/{invoice_id}.pdf")
-def invoice_pdf(invoice_id: str, client: Client) -> PdfResponse:
-    try:
-        pdf = client.render.pdf({"project": "...", "template": "...", "data": {}})
-    except RateLimitError as exc:
-        return JSONResponse(
-            status_code=429,
-            content={"retry_after": exc.response.headers.get("Retry-After")},
-        )
-    return PdfResponse(pdf, filename=f"invoice-{invoice_id}.pdf")
-```
+Catch one in the route when it needs its own answer, as [`example-app/snippets/rate_limit.py`](https://github.com/poli-page/fastapi/blob/main/example-app/snippets/rate_limit.py) does for `RateLimitError`.
 
 ## Example app
 
@@ -213,6 +158,24 @@ uv run uvicorn main:app --reload --port 8000
 ```
 
 Open <http://localhost:8000>.
+
+Its routes:
+
+| Method | Path | SDK feature |
+| --- | --- | --- |
+| `GET` | `/render/pdf` | `render.pdf` |
+| `GET` | `/render/stream` | `render.pdf_stream` |
+| `GET` | `/render/preview` | `render.preview` |
+| `POST` | `/render/file` | `poli_page.fs.render_to_file` |
+| `POST` | `/documents` | `render.document` |
+| `GET` | `/documents/{id}` | `documents.get` |
+| `GET` | `/documents/{id}/preview` | `documents.preview` |
+| `GET` | `/documents/{id}/thumbnails` | `documents.thumbnails` |
+| `GET` | `/documents/{id}/proof` | `documents.proof` |
+| `GET` | `/documents/{id}/verify` | `documents.get`, then `documents.verify` |
+| `DELETE` | `/documents/{id}` | `documents.delete` |
+| `GET` | `/me` | `auth.whoami` |
+| `GET` | `/errors/not-found` | `render.pdf` on a missing template: the error handler answers `404` |
 
 ## Going further
 
@@ -247,7 +210,7 @@ uv sync
 POLI_CONTRACT=<path to contract.json> uv run pytest
 ```
 
-Every `impl` case must pass, and the test fails without `POLI_CONTRACT`. The same test file checks the example app's demo manifest against the contract's demo routes with the contract repo's `check-consumer.py`, which it downloads with `curl` at the pinned commit (this needs network access).
+Every `impl` case must pass, and the test fails without `POLI_CONTRACT`. The same test file checks the example app's demo manifest against the contract's demo routes with the contract repo's `check-consumer.py`, which it downloads with `curl` at the pinned commit. Its `docs` command checks there too that this README and the docs site name every demo route, and that a moved `api-contract.pin` has a `CHANGELOG.md` entry. In a shallow clone, such as CI's, the test clones the repository to read the release tags. Both need network access.
 
 ## License
 

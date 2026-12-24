@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Example app: the routes that answer an SDK result use the API's field names in camelCase (`documentId`, it was `document_id`; `metadata` keys are unchanged). `POST /documents` answers the whole document descriptor, and the thumbnails route answers a bare array (it was `{"thumbnails": [...]}`).
 - Example app contract test: every `impl` case must pass, a missing `POLI_CONTRACT` fails outside CI too, and `tests/contract-skip.json` is gone.
 - Example app contract test: it fails on a demo manifest whose calls differ from the contract's demo routes (`implDemo`, plus `render_to_file` and the error one), with the contract repo's `check-consumer.py`.
+- Example app contract test: it also runs `check-consumer.py docs`, which fails on a demo route that the README or the docs site does not name. Both now list the example app's routes.
+- Docs: the Install, Quick start, Client access, Configuration and Responses pages embed their code from `example-app/snippets/`, which the example app's tests run, and the README links to those files in place of its Python blocks.
 
 ## [0.17.0] - 2026-12-01
 

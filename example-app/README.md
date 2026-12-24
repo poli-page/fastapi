@@ -64,6 +64,10 @@ not checked against a sandbox key yet.
 The app calls `setup_poli_page(app)`: the client is built at startup and closed at
 shutdown, and an uncaught `PoliPageError` answers its `to_payload()` JSON.
 
+## Snippets
+
+`snippets/` holds the Python code that the root `README.md` and five pages of the docs site show, one file per snippet: the pages embed the files and the README links to them. `tests/test_snippets.py` runs each one, against the mock API where it calls Poli Page.
+
 ## Contract tests
 
 `tests/test_contract.py` runs the integration cases of the
@@ -71,7 +75,7 @@ shutdown, and an uncaught `PoliPageError` answers its `to_payload()` JSON.
 with its SDK pointed at a local mock server. Every case must pass, and the test fails without
 `POLI_CONTRACT`. It also checks that the explorer's manifest makes exactly the contract's demo
 calls, plus `render_to_file` and the error one, with the contract repo's `check-consumer.py`,
-which it downloads with `curl` at the commit `api-contract.pin` names:
+which it downloads with `curl` at the commit `api-contract.pin` names. The script's `docs` command also checks there that the root `README.md` and the docs site name every demo route, and that a moved `api-contract.pin` has a `CHANGELOG.md` entry; in a shallow clone the test clones the repository to read the release tags:
 
 ```bash
 uv sync

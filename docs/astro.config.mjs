@@ -28,6 +28,9 @@ PROFILES.integration.requiredPages = PROFILES.integration.requiredPages.filter(
   (page) => page !== 'index.mdx',
 );
 
+// Pages embed their code from the example app's files: `@example-app/…?raw`.
+const exampleAppRoot = fileURLToPath(new URL('../example-app', import.meta.url));
+
 // The page-set lint, with the integration profile. It goes in both places:
 // `markdown.processor` lints `.md` pages, `mdx()` lints `.mdx` pages.
 const lint = [enforcePageShape, [canonicalSlugs, { profile: 'integration' }]];
@@ -41,7 +44,7 @@ export default defineConfig({
   redirects: { '/': '/fastapi/getting-started/install/' },
   vite: {
     resolve: {
-      alias: { '@preset': presetRoot },
+      alias: { '@preset': presetRoot, '@example-app': exampleAppRoot },
     },
   },
   markdown: {
