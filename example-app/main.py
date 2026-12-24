@@ -52,6 +52,28 @@ THUMBNAIL_FORMATS = ("png", "jpeg", "webp")
 Client = Annotated[PoliPage, Depends(get_poli_page_client)]
 
 
+def wire(result: Any) -> dict[str, Any]:
+    """An SDK result under the API's wire names: its snake_case dataclass fields in camelCase."""
+    return {
+        first + "".join(word.capitalize() for word in rest): _wire_value(
+            getattr(result, field.name)
+        )
+        for field in dataclasses.fields(result)
+        # A leading underscore is the SDK's own (a descriptor's client).
+        if not field.name.startswith("_")
+        for first, *rest in [field.name.split("_")]
+    }
+
+
+def _wire_value(value: Any) -> Any:
+    # Dicts (your `metadata`) are answered as they are, keys included.
+    if dataclasses.is_dataclass(value):
+        return wire(value)
+    if isinstance(value, list):
+        return [_wire_value(item) for item in value]
+    return value
+
+
 def demo_input(
     project: str = DEMO_PROJECT, template: str = DEMO_TEMPLATE, name: str = DEMO_NAME
 ) -> RenderInput:
@@ -111,14 +133,8 @@ def render_to_file(client: Client, payload: DemoInput) -> dict[str, str]:
 @app.post("/documents", tags=["documents"])
 def document_create(client: Client, payload: DemoInput) -> dict[str, Any]:
     descriptor = client.render.document(payload)
-    return {
-        "id": descriptor.document_id,
-        "document_id": descriptor.document_id,
-        "presigned_pdf_url": descriptor.presigned_pdf_url,
-        "expires_at": descriptor.expires_at,
-        "page_count": descriptor.page_count,
-        "size_bytes": descriptor.size_bytes,
-    }
+    # `id` is the key the demo explorer reads.
+    return {"id": descriptor.document_id, **wire(descriptor)}
 
 
 # ----- 5. documents.get
@@ -135,7 +151,7 @@ def document_thumbnails(
     client: Client,
     width: str = "320",
     format: str = "png",
-) -> dict[str, list[dict[str, Any]]]:
+) -> list[dict[str, Any]]:
     low, high = THUMBNAIL_WIDTH_RANGE
     if (
         not (width.isascii() and width.isdecimal() and len(width) <= len(str(high)))
@@ -148,19 +164,7 @@ def document_thumbnails(
         "width": int(width),
         "format": cast(Literal["png", "jpeg", "webp"], format),
     }
-    thumbnails = client.documents.thumbnails(document_id, options)
-    return {
-        "thumbnails": [
-            {
-                "page": t.page,
-                "width": t.width,
-                "height": t.height,
-                "content_type": t.content_type,
-                "data": t.data,
-            }
-            for t in thumbnails
-        ],
-    }
+    return [wire(thumbnail) for thumbnail in client.documents.thumbnails(document_id, options)]
 
 
 # ----- 7. documents.preview
@@ -180,7 +184,7 @@ def document_delete(document_id: str, client: Client) -> Response:
 # ----- 8b. documents.proof
 @app.get("/documents/{document_id}/proof", tags=["documents"])
 def document_proof(document_id: str, client: Client) -> dict[str, Any]:
-    return dataclasses.asdict(client.documents.proof(document_id))
+    return wire(client.documents.proof(document_id))
 
 
 # ----- 8c. documents.verify — is the stored PDF's SHA-256 one the API issued?
@@ -189,13 +193,13 @@ def document_verify(document_id: str, client: Client) -> dict[str, Any]:
     descriptor = client.documents.get(document_id)
     if descriptor.sha256 is None:
         raise HTTPException(409, "The API did not send a SHA-256 for this document.")
-    return dataclasses.asdict(client.documents.verify(descriptor.sha256))
+    return wire(client.documents.verify(descriptor.sha256))
 
 
 # ----- 8d. auth.whoami
 @app.get("/me", tags=["auth"])
 def whoami(client: Client) -> dict[str, Any]:
-    return dataclasses.asdict(client.auth.whoami())
+    return wire(client.auth.whoami())
 
 
 # ----- 9. Error handling — a template that does not exist answers 404 TEMPLATE_NOT_FOUND

@@ -1,7 +1,7 @@
 {
   "framework": "FastAPI",
   "package": "poli-page",
-  "version": "0.19.0",
+  "version": "0.29.0",
   "docs": "https://poli-page.github.io/fastapi/",
   "calls": [
     {
@@ -72,7 +72,7 @@
         "template",
         "name"
       ],
-      "code": "descriptor = client.render.document(payload)\nreturn {\n    \"id\": descriptor.document_id,\n    \"document_id\": descriptor.document_id,\n    \"presigned_pdf_url\": descriptor.presigned_pdf_url,\n    \"expires_at\": descriptor.expires_at,\n    \"page_count\": descriptor.page_count,\n    \"size_bytes\": descriptor.size_bytes,\n}",
+      "code": "descriptor = client.render.document(payload)\n# `id` is the key the demo explorer reads.\nreturn {\"id\": descriptor.document_id, **wire(descriptor)}",
       "storesDocument": true
     },
     {
@@ -108,7 +108,7 @@
         "width",
         "format"
       ],
-      "code": "options: ThumbnailOptions = {\n    \"width\": int(width),\n    \"format\": cast(Literal[\"png\", \"jpeg\", \"webp\"], format),\n}\nthumbnails = client.documents.thumbnails(document_id, options)\nreturn {\n    \"thumbnails\": [\n        {\n            \"page\": t.page,\n            \"width\": t.width,\n            \"height\": t.height,\n            \"content_type\": t.content_type,\n            \"data\": t.data,\n        }\n        for t in thumbnails\n    ],\n}",
+      "code": "options: ThumbnailOptions = {\n    \"width\": int(width),\n    \"format\": cast(Literal[\"png\", \"jpeg\", \"webp\"], format),\n}\nreturn [wire(thumbnail) for thumbnail in client.documents.thumbnails(document_id, options)]",
       "needsDocument": true
     },
     {
@@ -119,7 +119,7 @@
       "method": "GET",
       "route": "/documents/{id}/proof",
       "fields": [],
-      "code": "return dataclasses.asdict(client.documents.proof(document_id))",
+      "code": "return wire(client.documents.proof(document_id))",
       "needsDocument": true
     },
     {
@@ -130,7 +130,7 @@
       "method": "GET",
       "route": "/documents/{id}/verify",
       "fields": [],
-      "code": "descriptor = client.documents.get(document_id)\nif descriptor.sha256 is None:\n    raise HTTPException(409, \"The API did not send a SHA-256 for this document.\")\nreturn dataclasses.asdict(client.documents.verify(descriptor.sha256))",
+      "code": "descriptor = client.documents.get(document_id)\nif descriptor.sha256 is None:\n    raise HTTPException(409, \"The API did not send a SHA-256 for this document.\")\nreturn wire(client.documents.verify(descriptor.sha256))",
       "needsDocument": true
     },
     {
@@ -141,7 +141,7 @@
       "method": "GET",
       "route": "/me",
       "fields": [],
-      "code": "return dataclasses.asdict(client.auth.whoami())"
+      "code": "return wire(client.auth.whoami())"
     },
     {
       "id": "document-delete",

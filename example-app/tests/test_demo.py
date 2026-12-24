@@ -22,6 +22,7 @@ import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from poli_page import (
+    DocumentDescriptor,
     DocumentProof,
     DocumentProofDocument,
     DocumentProofHashes,
@@ -32,6 +33,7 @@ from poli_page import (
     IdentityOrg,
     IntegrityMatch,
     PoliPageError,
+    Thumbnail,
     VerifyResult,
     fs,
 )
@@ -44,6 +46,26 @@ STAMP = json.loads((STATIC / "poli-demo" / "STAMP.json").read_text())
 PDF = b"%PDF-1.4\n%%EOF\n"
 PREVIEW = SimpleNamespace(html="<html><body>preview</body></html>", page_count=1)
 STORED_DOCUMENT = SimpleNamespace(sha256="ab" * 32)
+DESCRIPTOR = DocumentDescriptor(
+    document_id="doc_abc123",
+    organization_id="org_1",
+    project_id="prj_1",
+    project_slug="getting-started",
+    template_id="tpl_1",
+    template_slug="welcome",
+    environment="sandbox",
+    api_key_id=None,
+    format="A4",
+    orientation="portrait",
+    locale=None,
+    page_count=1,
+    size_bytes=len(PDF),
+    created_at="2026-09-29T09:45:22.000Z",
+    # The caller's own keys: the route must not rename them.
+    metadata={"customer_id": "cust_123"},
+    presigned_pdf_url="https://storage.example/doc_abc123.pdf",
+    expires_at="2026-09-29T10:00:22.000Z",
+)
 PROOF = DocumentProofResult(
     proof=DocumentProof(
         iss="poli.page",
@@ -112,17 +134,7 @@ class FakeClient:
             pdf=lambda payload: self._render("pdf", payload, PDF),
             pdf_stream=lambda payload: self._render("pdf_stream", payload, iter([PDF])),
             preview=lambda payload: self._render("preview", payload, PREVIEW),
-            document=lambda payload: self._render(
-                "document",
-                payload,
-                SimpleNamespace(
-                    document_id="doc_abc123",
-                    presigned_pdf_url="https://storage.example/doc_abc123.pdf",
-                    expires_at="2026-09-29T10:00:22.000Z",
-                    page_count=1,
-                    size_bytes=len(PDF),
-                ),
-            ),
+            document=lambda payload: self._render("document", payload, DESCRIPTOR),
         )
         self.documents = SimpleNamespace(
             thumbnails=self._thumbnails,
@@ -150,7 +162,7 @@ class FakeClient:
     def _thumbnails(self, document_id: str, options: dict[str, Any]) -> list[Any]:
         self.calls.append(("thumbnails", (document_id, options)))
         return [
-            SimpleNamespace(
+            Thumbnail(
                 page=1,
                 width=options["width"],
                 height=options["width"] * 2,
@@ -293,9 +305,9 @@ def test_thumbnails_pass_width_and_format_to_the_sdk(
 
     assert response.status_code == 200
     assert _sent(fake, "thumbnails") == ("doc_abc123", options)
-    [thumbnail] = response.json()["thumbnails"]
+    [thumbnail] = response.json()
     assert thumbnail["width"] == options["width"]
-    assert thumbnail["content_type"] == f"image/{options['format']}"
+    assert thumbnail["contentType"] == f"image/{options['format']}"
 
 
 @pytest.mark.parametrize(
@@ -336,7 +348,7 @@ def test_the_proof_route_answers_the_proof_and_its_jws(fake: FakeClient, http: T
     body = response.json()
     assert body["jws"] == "a.b.c"
     assert body["proof"]["document"]["id"] == "doc_abc123"
-    assert body["proof"]["hashes"]["pdf_sha256"] == "ab" * 32
+    assert body["proof"]["hashes"]["pdfSha256"] == "ab" * 32
 
 
 def test_the_verify_route_looks_up_the_hash_of_the_stored_pdf(
@@ -347,7 +359,7 @@ def test_the_verify_route_looks_up_the_hash_of_the_stored_pdf(
     assert response.status_code == 200
     assert fake.calls == [("get", "doc_abc123"), ("verify", "ab" * 32)]
     [match] = response.json()["matches"]
-    assert match["document_id"] == "doc_abc123"
+    assert match["documentId"] == "doc_abc123"
     assert match["state"] == "available"
 
 
@@ -450,4 +462,10 @@ def test_the_stored_document_answers_the_id_the_kit_reads(
 ) -> None:
     response = http.post("/documents")
 
-    assert response.json()["id"] == "doc_abc123"
+    body = response.json()
+    assert body["id"] == "doc_abc123"
+    assert body["documentId"] == "doc_abc123"
+    assert body["presignedPdfUrl"] == DESCRIPTOR.presigned_pdf_url
+    assert body["metadata"] == {"customer_id": "cust_123"}
+    # The SDK's private fields (`_client`) stay out of the answer.
+    assert "Client" not in body

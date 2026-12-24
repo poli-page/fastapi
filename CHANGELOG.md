@@ -8,11 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- Passes the Poli Page API contract at `api-contract.pin` (`ab0bcbe` v0.26.0-dev.1, it was `8388328` v0.22.0): the one of the sdk-python main commit `4665a67` (recorded in `sdk.pin`), which the package and the example app now install from git (`[tool.uv.sources]`, `uv.lock`) until the SDK releases it. The package's own requirement stays `poli-page>=0.19,<0.20`; it needs no code change.
+- Passes the Poli Page API contract at `api-contract.pin` (`d5e5f17` v0.29.0-dev.5, it was `8388328` v0.22.0): the one of the sdk-python main commit `5bf2acb` (recorded in `sdk.pin`), which the package and the example app install from git (`[tool.uv.sources]`, `uv.lock`) until the SDK releases 0.29. The package's own code needs no change.
 - Example app: new routes for the SDK calls the contract now covers: `GET /render/preview` (`render.preview`), `GET /documents/{id}/proof` (`documents.proof`), `GET /documents/{id}/verify` (`documents.verify`, on the hash of the stored PDF) and `GET /me` (`auth.whoami`), listed in the explorer's manifest. Its contract test now compares a request body where the contract's expectation has one.
-- Requires the `poli-page` SDK 0.19 (`poli-page>=0.19,<0.20`, it was `>=0.17,<0.18`), in the package and in the example app, so the next release is a 0.19.x (the same-minor rule in `RELEASING.md`).
-- Example app: the dashboard page at `/` is replaced by the shared Poli Page demo explorer (`static/poli-demo/`), with a manifest at `/demo-manifest.json` whose code samples are the handlers' own source, checked by a test. `POST /documents` also answers `id` (the same value as `document_id`), which the explorer reads.
+- Requires the `poli-page` SDK 0.29 (`poli-page>=0.29,<0.30`, it was `>=0.17,<0.18`), in the package and in the example app, so the next release is a 0.29.x (the same-minor rule in `RELEASING.md`).
+- Example app: the dashboard page at `/` is replaced by the shared Poli Page demo explorer (`static/poli-demo/`), with a manifest at `/demo-manifest.json` whose code samples are the handlers' own source, checked by a test. `POST /documents` also answers `id` (the same value as `documentId`), which the explorer reads.
 - Example app: the render routes take `project`, `template` and `name` from the query, and the thumbnails route takes `width` (64 to 1200) and `format` (`png`, `jpeg`, `webp`), answering a `400` JSON error for a bad value. Without parameters the default input is `getting-started` / `welcome` with `name` `SDK Demo` (it was `FastAPI demo`).
+- Example app: the routes that answer an SDK result use the API's field names in camelCase (`documentId`, it was `document_id`; `metadata` keys are unchanged). `POST /documents` answers the whole document descriptor, and the thumbnails route answers a bare array (it was `{"thumbnails": [...]}`).
+- Example app contract test: every `impl` case must pass, a missing `POLI_CONTRACT` fails outside CI too, and `tests/contract-skip.json` is gone.
 
 ## [0.17.0] - 2026-12-01
 
