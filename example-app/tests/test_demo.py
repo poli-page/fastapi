@@ -462,8 +462,8 @@ def test_the_stored_document_answers_the_id_the_kit_reads(
 ) -> None:
     response = http.post("/documents")
 
-    assert response.json()["id"] == "doc_abc123"
     body = response.json()
+    assert body["id"] == "doc_abc123"
     assert body["documentId"] == "doc_abc123"
     assert body["presignedPdfUrl"] == DESCRIPTOR.presigned_pdf_url
     assert body["metadata"] == {"customer_id": "cust_123"}

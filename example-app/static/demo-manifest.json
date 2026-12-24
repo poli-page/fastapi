@@ -108,7 +108,7 @@
         "width",
         "format"
       ],
-      "code": "options: ThumbnailOptions = {\n    \"width\": int(width),\n    \"format\": cast(Literal[\"png\", \"jpeg\", \"webp\"], format),\n}\nreturn wire(client.documents.thumbnails(document_id, options))",
+      "code": "options: ThumbnailOptions = {\n    \"width\": int(width),\n    \"format\": cast(Literal[\"png\", \"jpeg\", \"webp\"], format),\n}\nreturn [wire(thumbnail) for thumbnail in client.documents.thumbnails(document_id, options)]",
       "needsDocument": true
     },
     {

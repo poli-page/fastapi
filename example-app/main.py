@@ -52,21 +52,25 @@ THUMBNAIL_FORMATS = ("png", "jpeg", "webp")
 Client = Annotated[PoliPage, Depends(get_poli_page_client)]
 
 
-def wire(value: Any) -> Any:
-    """An SDK result under the API's wire names: its snake_case dataclass fields in camelCase.
+def wire(result: Any) -> dict[str, Any]:
+    """An SDK result under the API's wire names: its snake_case dataclass fields in camelCase."""
+    return {
+        first + "".join(word.capitalize() for word in rest): _wire_value(
+            getattr(result, field.name)
+        )
+        for field in dataclasses.fields(result)
+        # A leading underscore is the SDK's own (a descriptor's client).
+        if not field.name.startswith("_")
+        for first, *rest in [field.name.split("_")]
+    }
 
-    Dicts (your `metadata`) are answered as they are, keys included.
-    """
+
+def _wire_value(value: Any) -> Any:
+    # Dicts (your `metadata`) are answered as they are, keys included.
     if dataclasses.is_dataclass(value):
-        return {
-            first + "".join(word.capitalize() for word in rest): wire(getattr(value, field.name))
-            for field in dataclasses.fields(value)
-            # A leading underscore is the SDK's own (a descriptor's client).
-            if not field.name.startswith("_")
-            for first, *rest in [field.name.split("_")]
-        }
+        return wire(value)
     if isinstance(value, list):
-        return [wire(item) for item in value]
+        return [_wire_value(item) for item in value]
     return value
 
 
@@ -160,7 +164,7 @@ def document_thumbnails(
         "width": int(width),
         "format": cast(Literal["png", "jpeg", "webp"], format),
     }
-    return wire(client.documents.thumbnails(document_id, options))
+    return [wire(thumbnail) for thumbnail in client.documents.thumbnails(document_id, options)]
 
 
 # ----- 7. documents.preview

@@ -37,7 +37,7 @@ This package exposes the Poli Page Python SDK as a FastAPI dependency: a memoise
 - Python 3.11, 3.12, or 3.13
 - FastAPI `>=0.100,<1.0`
 - Pydantic v2 and pydantic-settings v2
-- The `poli-page` Python SDK 0.19.x (installed with the package, `poli-page>=0.19,<0.20`)
+- The `poli-page` Python SDK 0.29.x (installed with the package, `poli-page>=0.29,<0.30`)
 
 ## Install
 
@@ -45,7 +45,7 @@ This package exposes the Poli Page Python SDK as a FastAPI dependency: a memoise
 pip install poli-page-fastapi
 ```
 
-This installs the `poli-page` SDK 0.19.x with it.
+This installs the `poli-page` SDK 0.29.x with it.
 
 Set the API key in your environment before the app starts:
 
@@ -226,12 +226,12 @@ Open <http://localhost:8000>.
 
 | Package version | `poli-page` SDK | FastAPI                | Python              |
 | --------------- | --------------- | ---------------------- | ------------------- |
-| 0.19.x          | 0.19.x          | `^0.100`, `^0.110`     | 3.11, 3.12, 3.13    |
+| 0.29.x          | 0.29.x          | `^0.100`, `^0.110`     | 3.11, 3.12, 3.13    |
 | 0.17.x          | 0.17.x          | `^0.100`, `^0.110`     | 3.11, 3.12, 3.13    |
 | 0.15.x          | 0.15.x          | `^0.100`, `^0.110`     | 3.11, 3.12, 3.13    |
 | 0.13.x          | 0.13.x          | `^0.100`, `^0.110`     | 3.11, 3.12, 3.13    |
 
-Tested against the FastAPI versions listed above; other 0.x releases in that range are expected to work. The package shares its major.minor with the Poli Page API and requires the SDK of the same minor: `poli-page>=0.19,<0.20`.
+Tested against the FastAPI versions listed above; other 0.x releases in that range are expected to work. The package shares its major.minor with the Poli Page API and requires the SDK of the same minor: `poli-page>=0.29,<0.30`.
 
 ## Contributing
 
@@ -247,7 +247,7 @@ uv sync
 POLI_CONTRACT=<path to contract.json> uv run pytest
 ```
 
-Without `POLI_CONTRACT` the test is skipped (in CI it fails). `example-app/tests/contract-skip.json` lists the cases allowed to fail, each with its reason.
+Every `impl` case must pass, and the test fails without `POLI_CONTRACT`.
 
 ## License
 
