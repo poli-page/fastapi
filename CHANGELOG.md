@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- Passes the Poli Page API contract at `api-contract.pin` (`d5e5f17` v0.29.0-dev.5, it was `8388328` v0.22.0): the one of the sdk-python main commit `5bf2acb` (recorded in `sdk.pin`), which the package and the example app install from git (`[tool.uv.sources]`, `uv.lock`) until the SDK releases 0.29. The package's own code needs no change.
+- Passes the Poli Page API contract at `api-contract.pin` (`9452b33` v0.29.0, it was `8388328` v0.22.0): the one of the sdk-python main commit `6107305` (recorded in `sdk.pin`), which the package and the example app install from git (`[tool.uv.sources]`, `uv.lock`) until the SDK releases 0.29. The package's own code needs no change.
 - Example app: new routes for the SDK calls the contract now covers: `GET /render/preview` (`render.preview`), `GET /documents/{id}/proof` (`documents.proof`), `GET /documents/{id}/verify` (`documents.verify`, on the hash of the stored PDF) and `GET /me` (`auth.whoami`), listed in the explorer's manifest. Its contract test now compares a request body where the contract's expectation has one.
 - Requires the `poli-page` SDK 0.29 (`poli-page>=0.29,<0.30`, it was `>=0.17,<0.18`), in the package and in the example app, so the next release is a 0.29.x (the same-minor rule in `RELEASING.md`).
 - Example app: the dashboard page at `/` is replaced by the shared Poli Page demo explorer (`static/poli-demo/`), with a manifest at `/demo-manifest.json` whose code samples are the handlers' own source, checked by a test. `POST /documents` also answers `id` (the same value as `documentId`), which the explorer reads.
