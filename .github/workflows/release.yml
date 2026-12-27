@@ -94,6 +94,21 @@ jobs:
           VERSION: ${{ steps.rel.outputs.version }}
         run: ./scripts/check-release-versions.sh "$VERSION"
 
+      # The required SDK X.Y must be on PyPI before the package that needs it ships:
+      # a constraint it cannot resolve would break every install.
+      - name: The required SDK's major.minor is on PyPI
+        env:
+          VERSION: ${{ steps.rel.outputs.version }}
+        run: |
+          set -euo pipefail
+          version="$VERSION"
+          minor=$(cut -d. -f1,2 <<<"${version#v}")
+          versions=$(curl -fsSL --retry 3 https://pypi.org/pypi/poli-page/json | jq -r '.releases | keys[]')
+          grep -qE "^${minor//./\\.}\.[0-9]+$" <<<"$versions" || {
+            echo "::error::poli-page $minor.x is not on PyPI: release the SDK first"
+            exit 1
+          }
+
       # Every `uv run` uses --no-sync: the venv is the locked set from `uv sync`.
       - name: Install
         run: uv sync --all-extras --locked
