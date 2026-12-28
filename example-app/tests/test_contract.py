@@ -224,7 +224,8 @@ else:
         commit = pin.read_text(encoding="utf-8").split()[0]
         url = f"https://raw.githubusercontent.com/poli-page/api-contract/{commit}/check-consumer.py"
         script = tmp_path_factory.mktemp("mirror") / "check-consumer.py"
-        subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(script), url], check=True)
+        retry = ["--retry", "12", "--retry-delay", "5", "--retry-max-time", "90"]
+        subprocess.run(["curl", "-fsSL", *retry, "-o", str(script), url], check=True)
         return script
 
     def _check(script: Path, *args: str, **env: str) -> tuple[int, str]:
