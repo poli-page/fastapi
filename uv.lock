@@ -893,8 +893,8 @@ wheels = [
 
 [[package]]
 name = "poli-page"
-version = "0.29.0"
-source = { git = "https://github.com/poli-page/sdk-python?rev=d5419644ef5d282e0dda01efebdcc0fd61f71928#d5419644ef5d282e0dda01efebdcc0fd61f71928" }
+version = "0.32.0"
+source = { git = "https://github.com/poli-page/sdk-python?rev=6ddabe0017dbd85a1b5ed4d78ddeefdd2cfb65fb#6ddabe0017dbd85a1b5ed4d78ddeefdd2cfb65fb" }
 dependencies = [
     { name = "httpx" },
 ]
@@ -932,7 +932,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.100,<1.0" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.25" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
-    { name = "poli-page", git = "https://github.com/poli-page/sdk-python?rev=d5419644ef5d282e0dda01efebdcc0fd61f71928" },
+    { name = "poli-page", git = "https://github.com/poli-page/sdk-python?rev=6ddabe0017dbd85a1b5ed4d78ddeefdd2cfb65fb" },
     { name = "pydantic", specifier = ">=2.0,<3" },
     { name = "pydantic-settings", specifier = ">=2.0,<3" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
