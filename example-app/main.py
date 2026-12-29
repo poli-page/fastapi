@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import re
 from pathlib import Path
 from typing import Annotated, Any, Literal, cast
 
@@ -52,7 +53,6 @@ OUTPUT_DIR = Path(__file__).resolve().parent / "output"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 DEMO_PAGE = STATIC_DIR / "poli-demo" / "index.html"
 
-THUMBNAIL_WIDTH_RANGE = (64, 1200)
 THUMBNAIL_FORMATS = ("png", "jpeg", "webp")
 
 Client = Annotated[PoliPage, Depends(get_poli_page_client)]
@@ -159,12 +159,9 @@ def thumbnail_options(width: str | None = None, format: str | None = None) -> Th
     """`?width` and `?format`, each optional: the API's default applies to one not given."""
     options: ThumbnailOptions = {}
     if width is not None:
-        if not (width.isascii() and width.removeprefix("-").isdecimal()):
+        # The API owns the bounds. The length: `int` refuses a string of thousands of digits.
+        if not re.fullmatch(r"-?[0-9]{1,18}", width):
             raise invalid_parameter("width must be an integer")
-        low, high = THUMBNAIL_WIDTH_RANGE
-        # The length first: `int` refuses a string of thousands of digits.
-        if len(width) > len(str(high)) or not low <= int(width) <= high:
-            raise invalid_parameter(f"width must be an integer from {low} to {high}.")
         options["width"] = int(width)
     if format is not None:
         if format not in THUMBNAIL_FORMATS:

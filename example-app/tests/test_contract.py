@@ -341,3 +341,6 @@ else:
 
         output = "".join(f"{problem}\n" for problem in problems)
         assert result == (int(bool(problems)), output)
+
+    def test_sdk_pin_tests_the_pinned_contract(check_consumer: Path) -> None:
+        assert _check(check_consumer, "pins", "--sdk", "poli-page/sdk-python") == (0, "")
