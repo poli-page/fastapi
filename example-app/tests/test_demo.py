@@ -311,6 +311,7 @@ OUT_OF_RANGE = "width must be an integer from 64 to 1200."
     [
         pytest.param("?width=63", OUT_OF_RANGE, id="width-below-range"),
         pytest.param("?width=1201", OUT_OF_RANGE, id="width-above-range"),
+        pytest.param("?width=-5", OUT_OF_RANGE, id="width-negative"),
         pytest.param("?width=wide", NOT_AN_INTEGER, id="width-not-a-number"),
         pytest.param("?width=", NOT_AN_INTEGER, id="width-empty"),
         pytest.param("?width=" + "9" * 5000, OUT_OF_RANGE, id="width-too-long"),

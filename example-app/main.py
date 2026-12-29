@@ -159,7 +159,7 @@ def thumbnail_options(width: str | None = None, format: str | None = None) -> Th
     """`?width` and `?format`, each optional: the API's default applies to one not given."""
     options: ThumbnailOptions = {}
     if width is not None:
-        if not (width.isascii() and width.isdecimal()):
+        if not (width.isascii() and width.removeprefix("-").isdecimal()):
             raise invalid_parameter("width must be an integer")
         low, high = THUMBNAIL_WIDTH_RANGE
         # The length first: `int` refuses a string of thousands of digits.
