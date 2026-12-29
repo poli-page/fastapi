@@ -47,7 +47,7 @@ from fastapi.testclient import TestClient
 from main import STATIC_DIR, app
 from mock_api import TEST_API_KEY, ContractError, RecordedRequest, mock_api, substitute
 
-KNOWN_FORMAT_VERSION = 4
+KNOWN_FORMAT_VERSION = 6
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _REPO_URL = "https://github.com/poli-page/fastapi"
 _CLONE_ATTEMPTS = 4

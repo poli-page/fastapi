@@ -1,7 +1,7 @@
 {
   "framework": "FastAPI",
   "package": "poli-page",
-  "version": "0.29.0",
+  "version": "0.32.0",
   "docs": "https://poli-page.github.io/fastapi/",
   "calls": [
     {
@@ -108,7 +108,7 @@
         "width",
         "format"
       ],
-      "code": "options: ThumbnailOptions = {\n    \"width\": int(width),\n    \"format\": cast(Literal[\"png\", \"jpeg\", \"webp\"], format),\n}\nreturn [wire(thumbnail) for thumbnail in client.documents.thumbnails(document_id, options)]",
+      "code": "return [wire(thumbnail) for thumbnail in client.documents.thumbnails(document_id, options)]",
       "needsDocument": true
     },
     {

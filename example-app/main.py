@@ -25,7 +25,13 @@ if _ENV_FILE.exists():
 from fastapi import Depends, FastAPI, HTTPException  # noqa: E402
 from fastapi.responses import FileResponse, JSONResponse, Response  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
-from poli_page import PoliPage, RenderInput, ThumbnailOptions, fs  # noqa: E402
+from poli_page import (  # noqa: E402
+    PoliPage,
+    PoliPageError,
+    RenderInput,
+    ThumbnailOptions,
+    fs,
+)
 
 from poli_page_fastapi import (  # noqa: E402
     DocumentRedirectResponse,
@@ -144,26 +150,36 @@ def document_get(document_id: str, client: Client) -> DocumentRedirectResponse:
     return DocumentRedirectResponse(descriptor.presigned_pdf_url)
 
 
+def invalid_parameter(message: str) -> PoliPageError:
+    """A bad query value, which the error handler answers as the API's `VALIDATION_ERROR`."""
+    return PoliPageError(message, code="VALIDATION_ERROR", status=400)
+
+
+def thumbnail_options(width: str | None = None, format: str | None = None) -> ThumbnailOptions:
+    """`?width` and `?format`, each optional: the API's default applies to one not given."""
+    options: ThumbnailOptions = {}
+    if width is not None:
+        if not (width.isascii() and width.isdecimal()):
+            raise invalid_parameter("width must be an integer")
+        low, high = THUMBNAIL_WIDTH_RANGE
+        # The length first: `int` refuses a string of thousands of digits.
+        if len(width) > len(str(high)) or not low <= int(width) <= high:
+            raise invalid_parameter(f"width must be an integer from {low} to {high}.")
+        options["width"] = int(width)
+    if format is not None:
+        if format not in THUMBNAIL_FORMATS:
+            raise invalid_parameter(f"format must be one of {', '.join(THUMBNAIL_FORMATS)}.")
+        options["format"] = cast(Literal["png", "jpeg", "webp"], format)
+    return options
+
+
 # ----- 6. documents.thumbnails
 @app.get("/documents/{document_id}/thumbnails", tags=["documents"])
 def document_thumbnails(
     document_id: str,
     client: Client,
-    width: str = "320",
-    format: str = "png",
+    options: Annotated[ThumbnailOptions, Depends(thumbnail_options)],
 ) -> list[dict[str, Any]]:
-    low, high = THUMBNAIL_WIDTH_RANGE
-    if (
-        not (width.isascii() and width.isdecimal() and len(width) <= len(str(high)))
-        or not low <= int(width) <= high
-    ):
-        raise HTTPException(400, f"width must be an integer from {low} to {high}.")
-    if format not in THUMBNAIL_FORMATS:
-        raise HTTPException(400, f"format must be one of {', '.join(THUMBNAIL_FORMATS)}.")
-    options: ThumbnailOptions = {
-        "width": int(width),
-        "format": cast(Literal["png", "jpeg", "webp"], format),
-    }
     return [wire(thumbnail) for thumbnail in client.documents.thumbnails(document_id, options)]
 
 

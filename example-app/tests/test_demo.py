@@ -161,15 +161,7 @@ class FakeClient:
 
     def _thumbnails(self, document_id: str, options: dict[str, Any]) -> list[Any]:
         self.calls.append(("thumbnails", (document_id, options)))
-        return [
-            Thumbnail(
-                page=1,
-                width=options["width"],
-                height=options["width"] * 2,
-                content_type=f"image/{options['format']}",
-                data="AAAA",
-            )
-        ]
+        return [Thumbnail(page=1, width=400, height=800, content_type="image/jpeg", data="AAAA")]
 
 
 @pytest.fixture
@@ -290,12 +282,13 @@ def test_render_file_builds_the_sdk_input_from_the_query(
 @pytest.mark.parametrize(
     ("query", "options"),
     [
-        pytest.param("", {"width": 320, "format": "png"}, id="no-parameter"),
+        pytest.param("", {}, id="no-parameter"),
         pytest.param("?width=64&format=jpeg", {"width": 64, "format": "jpeg"}, id="lower-bound"),
         pytest.param(
             "?width=1200&format=webp", {"width": 1200, "format": "webp"}, id="upper-bound"
         ),
-        pytest.param("?width=500", {"width": 500, "format": "png"}, id="width-only"),
+        pytest.param("?width=500", {"width": 500}, id="width-only"),
+        pytest.param("?format=png", {"format": "png"}, id="format-only"),
     ],
 )
 def test_thumbnails_pass_width_and_format_to_the_sdk(
@@ -306,29 +299,38 @@ def test_thumbnails_pass_width_and_format_to_the_sdk(
     assert response.status_code == 200
     assert _sent(fake, "thumbnails") == ("doc_abc123", options)
     [thumbnail] = response.json()
-    assert thumbnail["width"] == options["width"]
-    assert thumbnail["contentType"] == f"image/{options['format']}"
+    assert thumbnail["contentType"] == "image/jpeg"
+
+
+NOT_AN_INTEGER = "width must be an integer"
+OUT_OF_RANGE = "width must be an integer from 64 to 1200."
 
 
 @pytest.mark.parametrize(
-    "query",
+    ("query", "message"),
     [
-        pytest.param("?width=63", id="width-below-range"),
-        pytest.param("?width=1201", id="width-above-range"),
-        pytest.param("?width=wide", id="width-not-a-number"),
-        pytest.param("?width=" + "9" * 5000, id="width-too-long"),
-        pytest.param("?width=\u0663\u0662\u0660", id="width-non-ascii-digits"),
-        pytest.param("?format=gif", id="format-unknown"),
+        pytest.param("?width=63", OUT_OF_RANGE, id="width-below-range"),
+        pytest.param("?width=1201", OUT_OF_RANGE, id="width-above-range"),
+        pytest.param("?width=wide", NOT_AN_INTEGER, id="width-not-a-number"),
+        pytest.param("?width=", NOT_AN_INTEGER, id="width-empty"),
+        pytest.param("?width=" + "9" * 5000, OUT_OF_RANGE, id="width-too-long"),
+        pytest.param("?width=\u0663\u0662\u0660", NOT_AN_INTEGER, id="width-non-ascii-digits"),
+        pytest.param("?format=gif", "format must be one of png, jpeg, webp.", id="format-unknown"),
     ],
 )
 def test_thumbnails_answer_400_json_for_an_invalid_parameter(
-    fake: FakeClient, http: TestClient, query: str
+    fake: FakeClient, http: TestClient, query: str, message: str
 ) -> None:
     response = http.get("/documents/doc_abc123/thumbnails" + query)
 
     assert response.status_code == 400
     assert response.headers["content-type"] == "application/json"
-    assert response.json()["detail"].startswith(query.removeprefix("?").split("=")[0])
+    assert response.json() == {
+        "code": "VALIDATION_ERROR",
+        "message": message,
+        "status": 400,
+        "requestId": None,
+    }
     assert fake.calls == []
 
 
