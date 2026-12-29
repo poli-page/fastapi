@@ -283,9 +283,9 @@ def test_render_file_builds_the_sdk_input_from_the_query(
     ("query", "options"),
     [
         pytest.param("", {}, id="no-parameter"),
-        pytest.param("?width=64&format=jpeg", {"width": 64, "format": "jpeg"}, id="lower-bound"),
+        pytest.param("?width=-5&format=jpeg", {"width": -5, "format": "jpeg"}, id="below-bounds"),
         pytest.param(
-            "?width=1200&format=webp", {"width": 1200, "format": "webp"}, id="upper-bound"
+            "?width=9999&format=webp", {"width": 9999, "format": "webp"}, id="above-bounds"
         ),
         pytest.param("?width=500", {"width": 500}, id="width-only"),
         pytest.param("?format=png", {"format": "png"}, id="format-only"),
@@ -303,18 +303,14 @@ def test_thumbnails_pass_width_and_format_to_the_sdk(
 
 
 NOT_AN_INTEGER = "width must be an integer"
-OUT_OF_RANGE = "width must be an integer from 64 to 1200."
 
 
 @pytest.mark.parametrize(
     ("query", "message"),
     [
-        pytest.param("?width=63", OUT_OF_RANGE, id="width-below-range"),
-        pytest.param("?width=1201", OUT_OF_RANGE, id="width-above-range"),
-        pytest.param("?width=-5", OUT_OF_RANGE, id="width-negative"),
         pytest.param("?width=wide", NOT_AN_INTEGER, id="width-not-a-number"),
         pytest.param("?width=", NOT_AN_INTEGER, id="width-empty"),
-        pytest.param("?width=" + "9" * 5000, OUT_OF_RANGE, id="width-too-long"),
+        pytest.param("?width=" + "9" * 5000, NOT_AN_INTEGER, id="width-too-long"),
         pytest.param("?width=\u0663\u0662\u0660", NOT_AN_INTEGER, id="width-non-ascii-digits"),
         pytest.param("?format=gif", "format must be one of png, jpeg, webp.", id="format-unknown"),
     ],

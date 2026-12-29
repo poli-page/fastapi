@@ -47,7 +47,7 @@ no render sends a version.
 The five render routes (`/render/pdf`, `/render/stream`, `/render/preview`, `/render/file`, `POST /documents`)
 take the optional query parameters `project`, `template` and `name` (defaults
 `getting-started`, `welcome` and `SDK Demo`): the SDK input is
-`{project, template, data: {name}}`. `/documents/{id}/thumbnails` takes `width` (64 to 1200)
+`{project, template, data: {name}}`. `/documents/{id}/thumbnails` takes `width` (an integer)
 and `format` (`png`, `jpeg` or `webp`), both optional: only those given are sent, and the API's
 defaults apply to the others. A bad value answers `400` with
 `{code: "VALIDATION_ERROR", message, status, requestId}`.
