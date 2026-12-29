@@ -308,39 +308,26 @@ else:
                 _clone_history(str(source), tmp_path, wait)
             assert len(waits) == failures - 1
 
-    @pytest.mark.parametrize(
-        ("extra_routes", "problems"),
-        [
-            pytest.param({}, [], id="the-readme-and-the-docs"),
-            pytest.param(
-                {"not.a.call": {"method": "GET", "path": "/not-a-route"}},
-                [
-                    "README.md: GET /not-a-route is not documented",
-                    "docs/src/content/docs: GET /not-a-route is not documented",
-                ],
-                id="an-undocumented-demo-route",
-            ),
-        ],
-    )
-    def test_docs_document_every_demo_route(
-        extra_routes: dict[str, dict[str, str]],
-        problems: list[str],
-        check_consumer: Path,
-        release_history: str,
-        tmp_path: Path,
+    def test_docs_document_every_demo_route(check_consumer: Path, release_history: str) -> None:
+        assert _check(check_consumer, "docs", GIT_DIR=release_history) == (0, "")
+
+    def test_docs_refuse_an_undocumented_demo_route(
+        check_consumer: Path, release_history: str, tmp_path: Path
     ) -> None:
-        contract = CONTRACT_FILE
-        if extra_routes:
-            contract = tmp_path / "contract.json"
-            routes = {**CONTRACT["implDemo"], **extra_routes}
-            contract.write_text(json.dumps({**CONTRACT, "implDemo": routes}), encoding="utf-8")
+        contract = tmp_path / "contract.json"
+        routes = {**CONTRACT["implDemo"], "not.a.call": {"method": "GET", "path": "/not-a-route"}}
+        contract.write_text(json.dumps({**CONTRACT, "implDemo": routes}), encoding="utf-8")
+        commit = (_REPO_ROOT / "api-contract.pin").read_text(encoding="utf-8").split()[0]
 
-        result = _check(
+        # The extended copy is itself refused: `docs` wants the pinned contract.
+        assert _check(
             check_consumer, "docs", GIT_DIR=release_history, POLI_CONTRACT=str(contract)
+        ) == (
+            1,
+            "README.md: GET /not-a-route is not documented\n"
+            "docs/src/content/docs: GET /not-a-route is not documented\n"
+            f"{contract} is not the contract.json of poli-page/api-contract at {commit}\n",
         )
-
-        output = "".join(f"{problem}\n" for problem in problems)
-        assert result == (int(bool(problems)), output)
 
     def test_sdk_pin_tests_the_pinned_contract(check_consumer: Path) -> None:
         assert _check(check_consumer, "pins", "--sdk", "poli-page/sdk-python") == (0, "")
