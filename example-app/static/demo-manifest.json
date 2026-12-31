@@ -105,7 +105,7 @@
       "method": "GET",
       "route": "/documents/{id}/thumbnails",
       "fields": [
-        "width",
+        "shortSide",
         "format"
       ],
       "code": "return [wire(thumbnail) for thumbnail in client.documents.thumbnails(document_id, options)]",
@@ -135,7 +135,7 @@
     },
     {
       "id": "auth-whoami",
-      "group": "Documents",
+      "group": "Identity",
       "label": "Who am I",
       "call": "auth.whoami",
       "method": "GET",
