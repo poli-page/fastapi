@@ -23,7 +23,7 @@ _ENV_FILE = Path(__file__).resolve().parent / ".env"
 if _ENV_FILE.exists():
     load_dotenv(_ENV_FILE, override=False)
 
-from fastapi import Depends, FastAPI, HTTPException  # noqa: E402
+from fastapi import Depends, FastAPI, HTTPException, Query  # noqa: E402
 from fastapi.responses import FileResponse, JSONResponse, Response  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from poli_page import (  # noqa: E402
@@ -155,14 +155,27 @@ def invalid_parameter(message: str) -> PoliPageError:
     return PoliPageError(message, code="VALIDATION_ERROR", status=400)
 
 
-def thumbnail_options(width: str | None = None, format: str | None = None) -> ThumbnailOptions:
-    """`?width` and `?format`, each optional: the API's default applies to one not given."""
+def integer_parameter(name: str, value: str) -> int:
+    # The API owns the bounds. The length: `int` refuses a string of thousands of digits.
+    if not re.fullmatch(r"-?[0-9]{1,18}", value):
+        raise invalid_parameter(f"{name} must be an integer")
+    return int(value)
+
+
+def thumbnail_options(
+    short_side: Annotated[str | None, Query(alias="shortSide")] = None,
+    width: str | None = None,
+    format: str | None = None,
+) -> ThumbnailOptions:
+    """`?shortSide`, `?width` and `?format`, each optional: the API's default applies to one not given.
+
+    `width` is the deprecated name of `shortSide`; the API refuses both together.
+    """
     options: ThumbnailOptions = {}
+    if short_side is not None:
+        options["short_side"] = integer_parameter("shortSide", short_side)
     if width is not None:
-        # The API owns the bounds. The length: `int` refuses a string of thousands of digits.
-        if not re.fullmatch(r"-?[0-9]{1,18}", width):
-            raise invalid_parameter("width must be an integer")
-        options["width"] = int(width)
+        options["width"] = integer_parameter("width", width)
     if format is not None:
         if format not in THUMBNAIL_FORMATS:
             raise invalid_parameter(f"format must be one of {', '.join(THUMBNAIL_FORMATS)}.")
