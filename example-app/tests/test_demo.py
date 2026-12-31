@@ -1,5 +1,5 @@
-"""The demo: the routes take `project`, `template` and `name` (and the thumbnails `shortSide`,
-`width` and `format`) from the query, and hand them to the SDK; the page is the vendored
+"""The demo: the routes take `project`, `template` and `name` (and the thumbnails `shortSide`
+and `format`) from the query, and hand them to the SDK; the page is the vendored
 `poli-demo/` kit and `demo-manifest.json` describes the routes to it.
 
 The SDK is replaced by a recording fake (FastAPI's dependency override), so each test reads
@@ -283,16 +283,15 @@ def test_render_file_builds_the_sdk_input_from_the_query(
     ("query", "options"),
     [
         pytest.param("", {}, id="no-parameter"),
-        pytest.param("?width=-5&format=jpeg", {"width": -5, "format": "jpeg"}, id="below-bounds"),
         pytest.param(
-            "?width=9999&format=webp", {"width": 9999, "format": "webp"}, id="above-bounds"
+            "?shortSide=-5&format=jpeg", {"short_side": -5, "format": "jpeg"}, id="below-bounds"
         ),
-        pytest.param("?width=500", {"width": 500}, id="width-only"),
+        pytest.param(
+            "?shortSide=9999&format=webp", {"short_side": 9999, "format": "webp"}, id="above-bounds"
+        ),
         pytest.param("?shortSide=500", {"short_side": 500}, id="short-side-only"),
-        # The API refuses the two together, so both reach it.
-        pytest.param(
-            "?shortSide=500&width=200", {"short_side": 500, "width": 200}, id="both-sides"
-        ),
+        # The deprecated `width` is not read.
+        pytest.param("?width=wide", {}, id="width-ignored"),
         pytest.param("?format=png", {"format": "png"}, id="format-only"),
     ],
 )
@@ -307,17 +306,16 @@ def test_thumbnails_pass_the_options_to_the_sdk(
     assert thumbnail["contentType"] == "image/jpeg"
 
 
-NOT_AN_INTEGER = "width must be an integer"
+NOT_AN_INTEGER = "shortSide must be an integer"
 
 
 @pytest.mark.parametrize(
     ("query", "message"),
     [
-        pytest.param("?width=wide", NOT_AN_INTEGER, id="width-not-a-number"),
-        pytest.param("?width=", NOT_AN_INTEGER, id="width-empty"),
-        pytest.param("?width=" + "9" * 5000, NOT_AN_INTEGER, id="width-too-long"),
-        pytest.param("?width=\u0663\u0662\u0660", NOT_AN_INTEGER, id="width-non-ascii-digits"),
-        pytest.param("?shortSide=wide", "shortSide must be an integer", id="short-side"),
+        pytest.param("?shortSide=wide", NOT_AN_INTEGER, id="not-a-number"),
+        pytest.param("?shortSide=", NOT_AN_INTEGER, id="empty"),
+        pytest.param("?shortSide=" + "9" * 5000, NOT_AN_INTEGER, id="too-long"),
+        pytest.param("?shortSide=\u0663\u0662\u0660", NOT_AN_INTEGER, id="non-ascii-digits"),
         pytest.param("?format=gif", "format must be one of png, jpeg, webp.", id="format-unknown"),
     ],
 )

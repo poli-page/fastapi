@@ -164,18 +164,12 @@ def integer_parameter(name: str, value: str) -> int:
 
 def thumbnail_options(
     short_side: Annotated[str | None, Query(alias="shortSide")] = None,
-    width: str | None = None,
     format: str | None = None,
 ) -> ThumbnailOptions:
-    """`?shortSide`, `?width` and `?format`, each optional: the API's default applies to one not given.
-
-    `width` is the deprecated name of `shortSide`; the API refuses both together.
-    """
+    """`?shortSide` and `?format`, each optional: the API's default applies to one not given."""
     options: ThumbnailOptions = {}
     if short_side is not None:
         options["short_side"] = integer_parameter("shortSide", short_side)
-    if width is not None:
-        options["width"] = integer_parameter("width", width)
     if format is not None:
         if format not in THUMBNAIL_FORMATS:
             raise invalid_parameter(f"format must be one of {', '.join(THUMBNAIL_FORMATS)}.")
