@@ -48,9 +48,8 @@ The five render routes (`/render/pdf`, `/render/stream`, `/render/preview`, `/re
 take the optional query parameters `project`, `template` and `name` (defaults
 `getting-started`, `welcome` and `SDK Demo`): the SDK input is
 `{project, template, data: {name}}`. `/documents/{id}/thumbnails` takes `shortSide` (an integer,
-the short side of each page in pixels), `width` (its deprecated name: the API refuses both
-together) and `format` (`png`, `jpeg` or `webp`), all optional: only those given are sent, and
-the API's defaults apply to the others. A bad value answers `400` with
+the short side of each page in pixels) and `format` (`png`, `jpeg` or `webp`), both optional:
+only those given are sent, and the API's defaults apply to the others. A bad value answers `400` with
 `{code: "VALIDATION_ERROR", message, status, requestId}`.
 
 The routes that answer an SDK result use the API's field names, in camelCase (`documentId`,
