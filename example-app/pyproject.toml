@@ -5,7 +5,7 @@ description = "Interactive demo of poli-page-fastapi"
 requires-python = ">=3.11"
 dependencies = [
     "poli-page-fastapi",
-    "poli-page>=0.32,<0.33",
+    "poli-page>=0.33,<0.34",
     "uvicorn[standard]>=0.27",
     "python-dotenv>=1.0",
 ]
@@ -14,7 +14,7 @@ dependencies = [
 # example-app installs poli-page-fastapi from the local source.
 poli-page-fastapi = { path = "..", editable = true }
 # The SDK at the sdk-python main commit whose api-contract.pin this repo's api-contract.pin copies.
-poli-page = { git = "https://github.com/poli-page/sdk-python", rev = "0e0c4ac9c869f41de5e198e6dc4af69744ba016b" }
+poli-page = { git = "https://github.com/poli-page/sdk-python", rev = "93251d9a40e5fe9347f2d2289429a6fe1e7bc0c1" }
 
 [dependency-groups]
 # The contract test (tests/test_contract.py) drives the app with FastAPI's TestClient.
