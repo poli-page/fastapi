@@ -30,7 +30,7 @@ dependencies = [
     "anyio>=3.7",
     "pydantic>=2.0,<3",
     "pydantic-settings>=2.0,<3",
-    "poli-page>=0.32,<0.33",
+    "poli-page>=0.33,<0.34",
 ]
 
 [project.optional-dependencies]
@@ -50,7 +50,7 @@ dev = [
 
 [tool.uv.sources]
 # The SDK at the sdk-python main commit whose api-contract.pin this repo's api-contract.pin copies.
-poli-page = { git = "https://github.com/poli-page/sdk-python", rev = "0e0c4ac9c869f41de5e198e6dc4af69744ba016b" }
+poli-page = { git = "https://github.com/poli-page/sdk-python", rev = "93251d9a40e5fe9347f2d2289429a6fe1e7bc0c1" }
 
 [project.urls]
 Homepage = "https://poli.page"
