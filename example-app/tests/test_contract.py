@@ -20,8 +20,10 @@ Every case must pass: `test_every_case_passed` compares the ids that passed with
 the contract's `impl` cases, so it also fails after a filtered run that leaves some out.
 
 The demo manifest's calls must be the contract's demo routes (`implDemo`, plus
-`render_to_file` and the error one), both ways: the contract repo's `check-consumer.py` checks
-them. It is downloaded with `curl` at the commit `api-contract.pin` names. Its `docs` command
+`render_to_file` and the error one), both ways, with the contract's `group` and `fields`: the
+contract repo's `check-consumer.py` checks them, and that `static/poli-demo/` holds the files
+of the pinned commit's `demo-kit/`. It is downloaded with `curl` at that commit, the one
+`api-contract.pin` names. Its `docs` command
 checks that `README.md` and the docs site each name every `implDemo` route, and that an
 `api-contract.pin` moved since the last release has a `CHANGELOG.md` entry.
 

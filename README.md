@@ -208,7 +208,7 @@ uv sync
 POLI_CONTRACT=<path to contract.json> uv run pytest
 ```
 
-Every `impl` case must pass, and the test fails without `POLI_CONTRACT`. The same test file checks the example app's demo manifest against the contract's demo routes with the contract repo's `check-consumer.py`, which it downloads with `curl` at the pinned commit. Its `docs` command checks there too that this README and the docs site name every demo route, and that a moved `api-contract.pin` has a `CHANGELOG.md` entry. In a shallow clone, such as CI's, the test clones the repository to read the release tags. Both need network access.
+Every `impl` case must pass, and the test fails without `POLI_CONTRACT`. The same test file checks the example app's demo manifest against the contract's demo routes, and its `static/poli-demo/` against the contract's `demo-kit/`, with the contract repo's `check-consumer.py`, which it downloads with `curl` at the pinned commit. Its `docs` command checks there too that this README and the docs site name every demo route, and that a moved `api-contract.pin` has a `CHANGELOG.md` entry. In a shallow clone, such as CI's, the test clones the repository to read the release tags. Both need network access.
 
 ## License
 
