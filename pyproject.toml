@@ -50,7 +50,7 @@ dev = [
 
 [tool.uv.sources]
 # The SDK at the sdk-python main commit whose api-contract.pin this repo's api-contract.pin copies.
-poli-page = { git = "https://github.com/poli-page/sdk-python", rev = "93251d9a40e5fe9347f2d2289429a6fe1e7bc0c1" }
+poli-page = { git = "https://github.com/poli-page/sdk-python", rev = "2d7b3640eecaf7b9e981350d2c802e11ee32b8b5" }
 
 [project.urls]
 Homepage = "https://poli.page"
